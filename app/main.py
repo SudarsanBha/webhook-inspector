@@ -1,0 +1,37 @@
+from fastapi import FastAPI, Depends
+
+from app.core.config import settings
+from app.core.dependencies import get_current_user
+from app.models.user import User
+from app.routers.auth import router as auth_router
+
+app = FastAPI(
+    title=settings.APP_NAME,
+    debug=settings.DEBUG,
+)
+
+app.include_router(auth_router)
+
+@app.get(
+    "/api/health",
+    tags=["Health"],
+)
+def health_check():
+    return {
+        "status": "healthy",
+        "service": settings.APP_NAME,
+    }
+
+
+@app.get(
+    "/api/protected",
+    tags=["Authentication"],
+)
+def protected_route(
+    current_user: User = Depends(get_current_user),
+):
+    return {
+        "message": "You are authenticated",
+        "user_id": current_user.id,
+        "email": current_user.email,
+    }
