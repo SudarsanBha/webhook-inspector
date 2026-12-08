@@ -1,0 +1,33 @@
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+from app.models.endpoint import WebhookEndpoint
+from app.schemas.endpoint import EndpointCreate
+from app.core.webhook_security import (
+    generate_webhook_token,
+    hash_webhook_token,
+)
+
+def create_endpoint(
+        db: Session,
+        endpoint_data: EndpointCreate,
+        user_id: int,
+) -> tuple[WebhookEndpoint, str]:
+    webhook_token = generate_webhook_token()
+    token_hash = hash_webhook_token(webhook_token)
+
+    # Create database model
+    new_endpoint = WebhookEndpoint(
+        user_id=user_id,
+        name=endpoint_data.name,
+        token_hash=token_hash
+    )
+
+    try:
+        db.add(new_endpoint)
+        db.commit()
+        db.refresh(new_endpoint)
+    except IntegrityError:
+        db.rollback()
+        raise
+
+    return new_endpoint, webhook_token

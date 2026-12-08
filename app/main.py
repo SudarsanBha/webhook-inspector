@@ -4,6 +4,7 @@ from app.core.config import settings
 from app.core.dependencies import get_current_user
 from app.models.user import User
 from app.routers.auth import router as auth_router
+from app.routers.endpoints import router as endpoints_router
 
 app = FastAPI(
     title=settings.APP_NAME,
@@ -11,6 +12,7 @@ app = FastAPI(
 )
 
 app.include_router(auth_router)
+app.include_router(endpoints_router)
 
 @app.get(
     "/api/health",
