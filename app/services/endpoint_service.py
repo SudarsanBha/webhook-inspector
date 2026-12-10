@@ -1,3 +1,4 @@
+from sqlalchemy import select, func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from app.models.endpoint import WebhookEndpoint
@@ -31,3 +32,35 @@ def create_endpoint(
         raise
 
     return new_endpoint, webhook_token
+
+
+def get_user_endpoints(
+        db: Session,
+        user_id: int,
+        limit: int = 20,
+        offset: int = 0,
+) -> tuple[list[WebhookEndpoint], int]:
+    query =(
+        select(WebhookEndpoint
+        ).where(WebhookEndpoint.user_id == user_id
+        ).order_by(WebhookEndpoint.created_at.desc(), WebhookEndpoint.id.desc(),
+        ).limit(limit).offset(offset)
+    )
+
+    endpoints = db.scalars(query).all()
+    total = db.scalar(select(func.count()).select_from(WebhookEndpoint).where(WebhookEndpoint.user_id == user_id))
+
+    return endpoints, total or 0
+
+
+def get_user_endpoint_by_id(
+        db: Session,
+        endpoint_id: int,
+        user_id: int,
+) -> WebhookEndpoint | None:
+    query = select(WebhookEndpoint).where(
+        WebhookEndpoint.id == endpoint_id,
+        WebhookEndpoint.user_id == user_id,
+        )
+
+    return db.scalar(query)

@@ -26,3 +26,30 @@ class EndpointResponse(BaseModel):
     is_active: bool
     webhook_token: str
     created_at: datetime
+
+
+class EndpointListItem(BaseModel):
+    model_config = {
+        "from_attributes": True
+    }
+    id: int
+    name: str
+    is_active: bool
+    created_at: datetime
+
+
+class EndpointDetailResponse(BaseModel):
+    model_config = {
+        "from_attributes": True
+    }
+    id: int
+    name: str
+    is_active: bool
+    created_at: datetime
+
+
+class EndpointListResponse(BaseModel):
+    items: list[EndpointListItem]
+    total: int
+    limit: int
+    offset: int

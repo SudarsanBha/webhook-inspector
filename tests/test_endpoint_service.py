@@ -3,7 +3,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.models.user import User
 from app.schemas.endpoint import EndpointCreate
-from app.services.endpoint_service import create_endpoint
+from app.services.endpoint_service import create_endpoint, get_user_endpoints, get_user_endpoint_by_id
 from app.core.webhook_security import hash_webhook_token
 
 def test_create_endpoint_success(db_session):
@@ -85,3 +85,113 @@ def test_create_endpoint_rolls_back_on_integrity_error(db_session, monkeypatch):
         )
 
     assert rollback_called is True
+
+
+def test_get_user_endpoints_returns_empty_list(db_session):
+    endpoints, total = get_user_endpoints(
+        db=db_session,
+        user_id=1,
+    )
+
+    assert endpoints == []
+    assert total == 0
+
+
+def test_get_user_endpoints_returns_only_users_endpoints(db_session):
+    user_one = User(
+        full_name = "Service User",
+        email="service@example.com",
+        hashed_password="test-hash",
+    )
+    user_two = User(
+        full_name = "Service User Two",
+        email="service2@example.com",
+        hashed_password="test-hash",
+    )
+
+    db_session.add_all([user_one, user_two])
+    db_session.commit()
+    db_session.refresh(user_one)
+    db_session.refresh(user_two)
+
+    endpoint_data_one = EndpointCreate(name="User One Hook")
+    endpoint_data_two = EndpointCreate(name="User Two Hook")
+
+    create_endpoint(db_session, endpoint_data_one, user_one.id)
+    create_endpoint(db_session, endpoint_data_two, user_two.id)
+
+    endpoints, total = get_user_endpoints(
+        db=db_session,
+        user_id = user_one.id,
+    )
+
+    assert total == 1
+    assert len(endpoints) == 1
+    assert endpoints[0].name == "User One Hook"
+    assert endpoints[0].user_id == user_one.id
+
+
+def test_get_user_endpoint_by_id_returns_correct_endpoint(db_session):
+    user = User(
+        full_name="Retrieval Service User",
+        email="retrieval-service@example.com",
+        hashed_password="test-hash",
+    )
+
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+
+    endpoint_data = EndpointCreate(
+        name="Service Retrieval Hook"
+    )
+
+    endpoint, _ = create_endpoint(
+        db=db_session,
+        endpoint_data=endpoint_data,
+        user_id=user.id,
+    )
+
+    retrieved_endpoint = get_user_endpoint_by_id(
+        db=db_session,
+        endpoint_id=endpoint.id,
+        user_id=user.id,
+    )
+
+    assert retrieved_endpoint is not None
+    assert retrieved_endpoint.id == endpoint.id
+    assert retrieved_endpoint.name == "Service Retrieval Hook"
+    assert retrieved_endpoint.user_id == user.id
+
+
+def test_get_user_endpoint_by_id_rejects_another_users_endpoint(db_session):
+    owner = User(
+        full_name="Endpoint Owner",
+        email="owner@example.com",
+        hashed_password="test-hash",
+    )
+
+    another_user = User(
+        full_name="Another User",
+        email="another@example.com",
+        hashed_password="test-hash",
+    )
+
+    db_session.add_all([owner, another_user])
+    db_session.commit()
+    db_session.refresh(owner)
+    db_session.refresh(another_user)
+
+    endpoint, _ = create_endpoint(
+        db=db_session,
+        endpoint_data=EndpointCreate(name="Private Hook"),
+        user_id=owner.id,
+    )
+
+    retrieved_endpoint = get_user_endpoint_by_id(
+        db=db_session,
+        endpoint_id=endpoint.id,
+        user_id=another_user.id,
+    )
+
+    assert retrieved_endpoint is None
