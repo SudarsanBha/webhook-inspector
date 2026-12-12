@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from datetime import datetime
 
 class EndpointCreate(BaseModel):
@@ -53,3 +53,40 @@ class EndpointListResponse(BaseModel):
     total: int
     limit: int
     offset: int
+
+
+class EndpointUpdate(BaseModel):
+    name: str | None = Field(
+        default=None,
+        min_length=2,
+        max_length=100,
+    )
+    is_active: bool | None = None
+
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, value):
+        if value is None:
+            raise ValueError(
+                "Endpoint name cannot be null."
+            )
+
+        value = value.strip()
+        if len(value) < 2:
+            raise ValueError(
+                "Endpoint name must contain atleast 2 characters."
+            )
+        return value
+
+    @model_validator(mode="after")
+    def validate_update(self):
+        if not self.model_fields_set:
+            raise ValueError(
+                "At leaset one field must be provided."
+            )
+
+        if "is_active" in self.model_fields_set and self.is_active is None:
+            raise ValueError(
+                "is_active cannot be null."
+            )
+        return self

@@ -10,11 +10,14 @@ from app.schemas.endpoint import (
     EndpointResponse,
     EndpointDetailResponse,
     EndpointListResponse,
+    EndpointUpdate,
 )
 from app.services.endpoint_service import (
     create_endpoint,
     get_user_endpoints,
     get_user_endpoint_by_id,
+    update_user_endpoint,
+    delete_user_endpoint,
 )
 
 router = APIRouter(
@@ -78,7 +81,6 @@ def list_webhook_endpoints(
         limit=limit,
         offset=offset,
     )
-
     return EndpointListResponse(
         items=endpoints,
         total=total,
@@ -107,3 +109,49 @@ def retrieve_webhook_endpoint(
             detail="Webhook endpoint not found.",
         )
     return endpoint
+
+
+@router.patch(
+    "/{endpoint_id}",
+    response_model=EndpointDetailResponse,
+)
+def update_webhook_endpoint(
+    endpoint_id: int,
+    endpoint_data: EndpointUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    endpoint = update_user_endpoint(
+        db=db,
+        endpoint_id=endpoint_id,
+        user_id=current_user.id,
+        endpoint_data=endpoint_data,
+    )
+    if endpoint is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Webhook endpoint not found."
+        )
+    return endpoint
+
+
+@router.delete(
+    "/{endpoint_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def delete_webhook_endpoint(
+    endpoint_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    deleted = delete_user_endpoint(
+        db=db,
+        endpoint_id=endpoint_id,
+        user_id=current_user.id,
+    )
+    if not deleted:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Webhook endpoint not found."
+        )
+    return None

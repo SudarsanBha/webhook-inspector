@@ -2,8 +2,14 @@ import pytest
 from sqlalchemy.exc import IntegrityError
 
 from app.models.user import User
-from app.schemas.endpoint import EndpointCreate
-from app.services.endpoint_service import create_endpoint, get_user_endpoints, get_user_endpoint_by_id
+from app.schemas.endpoint import EndpointCreate, EndpointUpdate
+from app.services.endpoint_service import (
+    create_endpoint,
+    get_user_endpoints,
+    get_user_endpoint_by_id,
+    update_user_endpoint,
+    delete_user_endpoint,
+)
 from app.core.webhook_security import hash_webhook_token
 
 def test_create_endpoint_success(db_session):
@@ -195,3 +201,289 @@ def test_get_user_endpoint_by_id_rejects_another_users_endpoint(db_session):
     )
 
     assert retrieved_endpoint is None
+
+
+def test_update_user_endpoint_changes_name(db_session):
+    user = User(
+        full_name="Update Service User",
+        email="update-service@example.com",
+        hashed_password="test-hash",
+    )
+
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+
+    endpoint, _ = create_endpoint(
+        db=db_session,
+        endpoint_data=EndpointCreate(
+            name="Original Hook",
+        ),
+        user_id=user.id
+    )
+
+    updated_endpoint = update_user_endpoint(
+        db=db_session,
+        endpoint_id=endpoint.id,
+        user_id=user.id,
+        endpoint_data = EndpointUpdate(
+            name="Updated Hook"
+        )
+    )
+
+    assert updated_endpoint is not None
+    assert updated_endpoint.name == "Updated Hook"
+    assert updated_endpoint.user_id == user.id
+
+
+def test_update_user_endpoint_deactivates_endpoint(db_session):
+    user = User(
+        full_name= "Deactivate Service User",
+        email="deactivate-service@example.com",
+        hashed_password="test-hash",
+    )
+
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+
+    endpoint, _ = create_endpoint(
+        db=db_session,
+        user_id=user.id,
+        endpoint_data=EndpointCreate(
+            name="Active Hook"
+        ),
+    )
+
+    updated_endpoint=update_user_endpoint(
+        db=db_session,
+        endpoint_id=endpoint.id,
+        user_id=user.id,
+        endpoint_data=EndpointUpdate(
+            is_active=False
+        ),
+    )
+
+    assert updated_endpoint is not None
+    assert updated_endpoint.is_active is False
+    assert updated_endpoint.name == "Active Hook"
+
+
+def test_update_user_endpoint_reactivates_endpoint(db_session):
+    user = User(
+        full_name="Reactivate Service User",
+        email="reactivate-service@example.com",
+        hashed_password="test-user"
+    )
+
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+
+    endpoint, _ = create_endpoint(
+        db=db_session,
+        endpoint_data=EndpointCreate(
+            name="Inactive Hook"
+        ),
+        user_id=user.id,
+    )
+
+    endpoint.is_active = False
+    db_session.commit()
+
+    updated_endpoint = update_user_endpoint(
+        db=db_session,
+        endpoint_id=endpoint.id,
+        user_id=user.id,
+        endpoint_data=EndpointUpdate(
+            is_active=True
+        ),
+    )
+
+    assert updated_endpoint is not None
+    assert updated_endpoint.is_active is True
+
+
+def test_update_user_endpoint_changes_name_and_status(db_session):
+    user = User(
+        full_name="Combined Service User",
+        email="combined-service@example.com",
+        hashed_password="test-user"
+    )
+
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+
+    endpoint, _ = create_endpoint(
+        db=db_session,
+        endpoint_data=EndpointCreate(
+            name="Original Hook"
+        ),
+        user_id=user.id,
+    )
+
+    updated_endpoint = update_user_endpoint(
+        db=db_session,
+        endpoint_id=endpoint.id,
+        user_id=user.id,
+        endpoint_data=EndpointUpdate(
+            name="Updated Hook",
+            is_active=False,
+        ),
+    )
+
+    assert updated_endpoint is not None
+    assert updated_endpoint.is_active is False
+    assert updated_endpoint.name == "Updated Hook"
+
+
+def test_update_user_endpoint_returns_none_for_nonexistent_endpoint(db_session):
+    user = User(
+        full_name="Non-Existent Service User",
+        email="non-existent-service@example.com",
+        hashed_password="test-user"
+    )
+
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+
+    updated_endpoint = update_user_endpoint(
+        db=db_session,
+        endpoint_id=999,
+        user_id=user.id,
+        endpoint_data=EndpointUpdate(
+            name="Updated Hook",
+            is_active=False,
+        ),
+    )
+
+    assert updated_endpoint is None
+
+
+def test_update_user_endpoint_rejects_another_users_endpoint(db_session):
+    owner = User(
+        full_name="Endpoint Owner",
+        email="owner@example.com",
+        hashed_password="test-hash"
+    )
+
+    another_user = User(
+        full_name="another user",
+        email="another@example.com",
+        hashed_password="test-hash"
+    )
+
+    db_session.add_all([owner, another_user])
+    db_session.commit()
+    db_session.refresh(owner)
+    db_session.refresh(another_user)
+
+    endpoint, _ = create_endpoint(
+        db=db_session,
+        endpoint_data=EndpointCreate(
+            name="Owner Hook"
+        ),
+        user_id=owner.id
+    )
+
+    updated_endpoint = update_user_endpoint(
+        db=db_session,
+        endpoint_id=endpoint.id,
+        user_id=another_user.id,
+        endpoint_data=EndpointUpdate(
+            name="Try changing another user's hook."
+        )
+    )
+    assert updated_endpoint is None
+    assert endpoint.name == "Owner Hook"
+
+
+def test_delete_user_endpointsuccess(db_session):
+    owner = User(
+        full_name="Endpoint Owner",
+        email="owner@example.com",
+        hashed_password="test-hash"
+    )
+
+    db_session.add(owner)
+    db_session.commit()
+    db_session.refresh(owner)
+
+    endpoint, _ = create_endpoint(
+        db=db_session,
+        endpoint_data=EndpointCreate(
+            name="Owner Hook"
+        ),
+        user_id=owner.id
+    )
+
+    deleted_endpoint = delete_user_endpoint(
+        db=db_session,
+        endpoint_id=endpoint.id,
+        user_id=owner.id
+    )
+    assert deleted_endpoint is True
+
+    remaining_endpoint = get_user_endpoint_by_id(
+        db=db_session,
+        endpoint_id=endpoint.id,
+        user_id=owner.id
+    )
+
+    assert remaining_endpoint is None
+
+
+def test_delete_user_endpoint_returns_false_nonexistent_endpoint(db_session):
+    owner = User(
+        full_name="Endpoint Owner",
+        email="owner@example.com",
+        hashed_password="test-hash"
+    )
+
+    db_session.add(owner)
+    db_session.commit()
+    db_session.refresh(owner)
+
+    deleted_endpoint = delete_user_endpoint(
+        db=db_session,
+        endpoint_id=999,
+        user_id=owner.id
+    )
+    assert deleted_endpoint is False
+
+
+def test_delete_user_endpoint_rejects_another_users_endpoint(db_session):
+    owner = User(
+        full_name="Endpoint Owner",
+        email="owner@example.com",
+        hashed_password="test-hash"
+    )
+
+    another_user = User(
+        full_name="another user",
+        email="another@example.com",
+        hashed_password="test-hash"
+    )
+
+    db_session.add_all([owner, another_user])
+    db_session.commit()
+    db_session.refresh(owner)
+    db_session.refresh(another_user)
+
+    endpoint, _ = create_endpoint(
+        db=db_session,
+        endpoint_data=EndpointCreate(
+            name="Owner Hook"
+        ),
+        user_id=owner.id
+    )
+
+    deleted_endpoint = delete_user_endpoint(
+        db=db_session,
+        endpoint_id=endpoint.id,
+        user_id=another_user.id
+    )
+    assert deleted_endpoint is False
+    assert endpoint.name == "Owner Hook"

@@ -2,7 +2,10 @@ from sqlalchemy import select, func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from app.models.endpoint import WebhookEndpoint
-from app.schemas.endpoint import EndpointCreate
+from app.schemas.endpoint import (
+    EndpointCreate,
+    EndpointUpdate,
+)
 from app.core.webhook_security import (
     generate_webhook_token,
     hash_webhook_token,
@@ -64,3 +67,51 @@ def get_user_endpoint_by_id(
         )
 
     return db.scalar(query)
+
+
+def update_user_endpoint(
+        db: Session,
+        endpoint_id: int,
+        user_id: int,
+        endpoint_data: EndpointUpdate,
+) -> WebhookEndpoint | None:
+    endpoint = get_user_endpoint_by_id(
+        db=db,
+        endpoint_id=endpoint_id,
+        user_id=user_id,
+    )
+
+    if endpoint is None:
+        return None
+
+    update_data = endpoint_data.model_dump(
+        exclude_unset=True,
+    )
+
+    for field, value in update_data.items():
+        setattr(endpoint, field, value)
+
+    db.commit()
+    db.refresh(endpoint)
+
+    return endpoint
+
+
+def delete_user_endpoint(
+        db: Session,
+        endpoint_id: int,
+        user_id: int,
+) -> bool:
+    endpoint = get_user_endpoint_by_id(
+        db=db,
+        endpoint_id=endpoint_id,
+        user_id=user_id,
+    )
+
+    if endpoint is None:
+        return False
+
+    db.delete(endpoint)
+    db.commit()
+
+    return True
