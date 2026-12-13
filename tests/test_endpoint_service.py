@@ -1,5 +1,6 @@
 import pytest
 from sqlalchemy.exc import IntegrityError
+from datetime import datetime, timedelta, timezone
 
 from app.models.user import User
 from app.schemas.endpoint import EndpointCreate, EndpointUpdate
@@ -487,3 +488,57 @@ def test_delete_user_endpoint_rejects_another_users_endpoint(db_session):
     )
     assert deleted_endpoint is False
     assert endpoint.name == "Owner Hook"
+
+
+def test_create_endpoint_saves_expiration(db_session):
+    user = User(
+        full_name="Endpoint Test User",
+        email="endpoint-test@example.com",
+        hashed_password="test-hash",
+    )
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+
+    expiration = datetime.now(timezone.utc) + timedelta(days=7)
+
+    endpoint_data = EndpointCreate(
+        name="Temporary Hook",
+        expires_at=expiration,
+    )
+
+    endpoint, _ = create_endpoint(
+        db=db_session,
+        endpoint_data=endpoint_data,
+        user_id=user.id,
+    )
+
+    db_session.refresh(endpoint)
+
+    assert endpoint.expires_at is not None
+    assert endpoint.expires_at.replace(tzinfo=timezone.utc) == expiration
+
+
+def test_create_endpoint_without_expiration(db_session):
+    user = User(
+        full_name="Endpoint Test User",
+        email="endpoint-test@example.com",
+        hashed_password="test-hash",
+    )
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+
+    endpoint_data = EndpointCreate(
+        name="Temporary Hook",
+    )
+
+    endpoint, _ = create_endpoint(
+        db=db_session,
+        endpoint_data=endpoint_data,
+        user_id=user.id,
+    )
+
+    db_session.refresh(endpoint)
+
+    assert endpoint.expires_at is None

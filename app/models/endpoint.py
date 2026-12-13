@@ -38,7 +38,7 @@ class WebhookEndpoint(Base):
         nullable=False,
     )
 
-    expires_at: Mapped[datetime] = mapped_column(
+    expires_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
         nullable=True,
     )

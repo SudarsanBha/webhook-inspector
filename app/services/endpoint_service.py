@@ -23,7 +23,8 @@ def create_endpoint(
     new_endpoint = WebhookEndpoint(
         user_id=user_id,
         name=endpoint_data.name,
-        token_hash=token_hash
+        token_hash=token_hash,
+        expires_at=endpoint_data.expires_at,
     )
 
     try:

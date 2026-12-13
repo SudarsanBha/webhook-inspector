@@ -6,6 +6,7 @@ class EndpointCreate(BaseModel):
         min_length=2,
         max_length=100,
     )
+    expires_at: datetime | None = None
 
     @field_validator("name")
     @classmethod
@@ -19,11 +20,28 @@ class EndpointCreate(BaseModel):
 
         return value
 
+    @field_validator("expires_at")
+    @classmethod
+    def validate_expires_at(cls, value):
+        if value is None:
+            return value
+
+        if value.tzinfo is None or value.utcoffset() is None:
+            raise ValueError(
+                "Expiration date must include timezone information."
+            )
+
+        if value <= datetime.now(value.tzinfo):
+            raise ValueError(
+                "Expiration date must be in the future."
+            )
+        return value
 
 class EndpointResponse(BaseModel):
     id: int
     name: str
     is_active: bool
+    expires_at: datetime | None
     webhook_token: str
     created_at: datetime
 
@@ -35,6 +53,7 @@ class EndpointListItem(BaseModel):
     id: int
     name: str
     is_active: bool
+    expires_at: datetime | None
     created_at: datetime
 
 
@@ -45,6 +64,7 @@ class EndpointDetailResponse(BaseModel):
     id: int
     name: str
     is_active: bool
+    expires_at: datetime | None
     created_at: datetime
 
 

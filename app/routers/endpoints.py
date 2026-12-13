@@ -50,6 +50,7 @@ def create_webhook_endpoint(
         id=endpoint.id,
         name=endpoint.name,
         is_active=endpoint.is_active,
+        expires_at=endpoint.expires_at,
         webhook_token=webhook_token,
         created_at=endpoint.created_at,
     )

@@ -1,3 +1,4 @@
+from datetime import datetime, timedelta, timezone
 from app.models.endpoint import WebhookEndpoint
 from app.core.webhook_security import hash_webhook_token
 from app.models.user import User
@@ -33,18 +34,23 @@ def test_create_endpoint_success(client, db_session):
         "/api/endpoints/",
         json={
             "name": "Stripe Webhook",
+            "expires_at": (
+                datetime.now(timezone.utc) + timedelta(days=7)
+            ).isoformat(),
         },
         headers={
             "Authorization": f"Bearer {access_token}",
         },
     )
+    # print("API response:", response.json())
+
     assert response.status_code == 201
 
-    print("API response:", response.json())
     data = response.json()
 
     assert data["name"] == "Stripe Webhook"
     assert data["is_active"] is True
+    assert data["expires_at"] is not None
     assert data["webhook_token"].startswith("whsec_")
     assert "token_hash" not in data
 

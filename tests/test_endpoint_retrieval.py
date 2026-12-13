@@ -198,6 +198,7 @@ def test_retrieve_endpoint_response_fields(client):
         "name",
         "is_active",
         "created_at",
+        "expires_at",
     }
 
 
