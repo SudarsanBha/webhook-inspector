@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Request, Depends, HTTPException
+from datetime import datetime
+
+from fastapi import APIRouter, Request, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.db.dependencies import get_db
@@ -132,11 +134,24 @@ async def receive_webhook(
 )
 def list_webhook_requests(
     endpoint_id: int,
-    limit: int = 20,
-    offset: int = 0,
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    method: str | None = Query(
+        default=None,
+        pattern="^(GET|POST|PUT|PATCH|DELETE)$",
+    ),
+    start_date: datetime | None = None,
+    end_date: datetime | None = None,
+    search: str | None = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    if start_date and end_date and start_date > end_date:
+        raise HTTPException(
+            status_code=422,
+            detail="start_date must be earlier than or equal to end_date."
+        )
+
     endpoint = get_user_endpoint_by_id(
         db=db,
         endpoint_id=endpoint_id,
@@ -154,6 +169,10 @@ def list_webhook_requests(
         endpoint_id=endpoint.id,
         limit=limit,
         offset=offset,
+        method=method,
+        start_date=start_date,
+        end_date=end_date,
+        search=search,
     )
 
     return WebhookRequestListResponse(

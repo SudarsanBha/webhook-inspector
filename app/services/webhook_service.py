@@ -1,3 +1,4 @@
+from datetime import datetime
 from sqlalchemy import select, func
 from sqlalchemy.orm import Session
 from app.models.webhook_request import WebhookRequest
@@ -37,17 +38,34 @@ def get_endpoint_requests(
     endpoint_id: int,
     limit: int = 20,
     offset: int = 0,
+    method: str | None = None,
+    start_date: datetime | None = None,
+    end_date: datetime | None = None,
+    search: str | None = None,
 ) -> tuple[list[WebhookRequest], int]:
-    query = select(WebhookRequest).where(WebhookRequest.endpoint_id == endpoint_id
-            ).order_by(WebhookRequest.received_at.desc(),
-                       WebhookRequest.id.desc(),
-            ).limit(limit).offset(offset)
+    query = select(WebhookRequest).where(WebhookRequest.endpoint_id == endpoint_id)
+
+    if method:
+        query = query.where(WebhookRequest.method == method.upper())
+
+    if start_date:
+        query = query.where(WebhookRequest.received_at >= start_date)
+
+    if end_date:
+        query = query.where(WebhookRequest.received_at <= end_date)
+
+    if search:
+        query = query.where(WebhookRequest.body.ilike(f"%{search}%"))
+
+    total = db.scalar(select(func.count()).select_from(query.subquery()))
+        #(WebhookRequest).where(WebhookRequest.endpoint_id == endpoint_id))
+
+    query = query.order_by(
+        WebhookRequest.received_at.desc(),
+        WebhookRequest.id.desc(),
+        ).limit(limit).offset(offset)
 
     requests = db.scalars(query).all()
-
-    total = db.scalar(select(func.count()
-            ).select_from(WebhookRequest
-            ).where(WebhookRequest.endpoint_id == endpoint_id))
 
     return requests, total or 0
 
