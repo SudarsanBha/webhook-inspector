@@ -56,5 +56,6 @@ class WebhookEndpoint(Base):
 
     requests = relationship(
         "WebhookRequest",
-        back_populates="endpoint"
+        back_populates="endpoint",
+        cascade="all, delete-orphan"
     )

@@ -1,4 +1,6 @@
-def test_delete_endpoint_success(client):
+from app.models.webhook_request import WebhookRequest
+
+def test_delete_endpoint_success(client, db_session):
     client.post(
         "/api/auth/register",
         json={
@@ -26,16 +28,28 @@ def test_delete_endpoint_success(client):
         },
         headers=headers,
     )
-
     assert create_response.status_code == 201
 
     endpoint_id = create_response.json()["id"]
+    webhook_token = create_response.json()["webhook_token"]
+
+    webhook_response = client.post(
+        f"/api/webhooks/{webhook_token}",
+        json={
+            "message": "This request should be deleted.",
+        },
+    )
+    assert webhook_response.status_code == 200
+
+    saved_request = db_session.query(WebhookRequest).filter(
+        WebhookRequest.endpoint_id == endpoint_id
+    ).first()
+    assert saved_request is not None
 
     response = client.delete(
         f"/api/endpoints/{endpoint_id}",
         headers=headers
     )
-
     assert response.status_code == 204
     assert response.content == b""
 
@@ -43,8 +57,12 @@ def test_delete_endpoint_success(client):
         f"/api/endpoints/{endpoint_id}",
         headers=headers,
     )
-
     assert retrieve_response.status_code == 404
+
+    deleted_request = db_session.query(WebhookRequest).filter(
+        WebhookRequest.endpoint_id == endpoint_id
+    ).first()
+    assert deleted_request is None
 
 
 def test_delete_endpoint_requires_authentication(client):

@@ -49,13 +49,20 @@ async def receive_webhook(
             detail="Webhook endpoint not found or inactive."
         )
 
-    body_bytes = await request.body()
+    body_chunks = []
+    body_size = 0
 
-    if len(body_bytes) > MAX_WEBHOOK_BODY_SIZE:
-        raise HTTPException(
-            status_code=413,
-            detail="Webhook payload is too large",
-        )
+    async for chunk in request.stream():
+        body_size += len(chunk)
+
+        if body_size > MAX_WEBHOOK_BODY_SIZE:
+            raise HTTPException(
+                status_code=413,
+                detail="Webhook payload is too large",
+            )
+        body_chunks.append(chunk)
+
+    body_bytes = b"".join(body_chunks)
 
     body = body_bytes.decode(
         "utf-8",

@@ -32,13 +32,13 @@ def test_list_webhook_requests_success(client, db_session):
     user = db_session.query(User).filter(
         User.email == "history@example.com").first()
 
-    endpoint, _ = create_endpoint(
+    endpoint, webhook_token = create_endpoint(
         db=db_session,
         endpoint_data=EndpointCreate(name="History Hook"),
         user_id=user.id,
     )
 
-    create_webhook_request(
+    """create_webhook_request(
         db=db_session,
         endpoint_id=endpoint.id,
         method="POST",
@@ -47,12 +47,19 @@ def test_list_webhook_requests_success(client, db_session):
         body='{"message": "Hello"}',
         source_ip="127.0.0.1",
     )
+    """
+    webhook_response = client.post(
+        f"/api/webhooks/{webhook_token}",
+        json={
+            "message": "Hello"
+        }
+    )
+    assert webhook_response.status_code == 200
 
     response = client.get(
         f"/api/webhooks/endpoints/{endpoint.id}/requests",
         headers=headers,
     )
-
     assert response.status_code == 200
     assert response.json()["total"] == 1
     assert len(response.json()["items"]) == 1
@@ -104,11 +111,19 @@ def test_list_webhook_requests_wrong_user(client, db_session):
     first_user = db_session.query(User).filter(
         User.email == "first@example.com").first()
 
-    endpoint, _ = create_endpoint(
+    endpoint, webhook_token = create_endpoint(
         db=db_session,
         endpoint_data=EndpointCreate(name="History Hook"),
         user_id=first_user.id,
     )
+
+    webhook_response = client.post(
+        f"/api/webhooks/{webhook_token}",
+        json={
+            "message": "Private event",
+        },
+    )
+    assert webhook_response.status_code ==200
 
     response = client.get(
         f"/api/webhooks/endpoints/{endpoint.id}/requests",

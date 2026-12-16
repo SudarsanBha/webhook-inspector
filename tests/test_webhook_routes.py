@@ -1,5 +1,6 @@
 import pytest
 import json
+from datetime import datetime, timezone, timedelta
 
 from app.models.user import User
 from app.schemas.endpoint import EndpointCreate
@@ -414,3 +415,42 @@ def test_receive_webhook_does_not_store_raw_token(client, db_session):
     assert webhook_token not in str(saved_request.query_params)
     assert webhook_token not in str(saved_request.body or "")
     assert endpoint.token_hash != webhook_token
+
+
+def test_receive_webhook_expired_endpoint(client, db_session):
+    user = User(
+        full_name="Expired Webhook User",
+        email="expired-webhook@example.com",
+        hashed_password="test-hash",
+    )
+
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+
+    endpoint, webhook_token = create_endpoint(
+        db=db_session,
+        endpoint_data=EndpointCreate(
+            name= "Expired Hook",
+        ),
+        user_id=user.id,
+    )
+
+    endpoint.expires_at = datetime.now(timezone.utc) - timedelta(minutes=5)
+    db_session.commit()
+
+    response = client.post(
+        f"/api/webhooks/{webhook_token}",
+        json={
+            "message": "This should be rejected."
+        },
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Webhook endpoint not found or inactive."
+
+    saved_request = db_session.query(WebhookRequest).filter(
+        WebhookRequest.endpoint_id == endpoint.id
+    ).first()
+
+    assert saved_request is None
