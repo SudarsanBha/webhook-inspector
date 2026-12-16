@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 from sqlalchemy import select, func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -116,3 +118,29 @@ def delete_user_endpoint(
     db.commit()
 
     return True
+
+
+def get_active_endpoint_by_token(db, webhook_token: str):
+    token_hash = hash_webhook_token(webhook_token)
+
+    query = select(WebhookEndpoint).where(
+        WebhookEndpoint.token_hash == token_hash,
+        WebhookEndpoint.is_active.is_(True)
+    )
+
+    endpoint = db.scalar(query)
+
+    if endpoint is None:
+        return None
+
+    if endpoint.expires_at is not None:
+        expires_at = endpoint.expires_at
+
+        # SQLite may return a naive datetime
+        if expires_at.tzinfo is None:
+            expires_at = expires_at.replace(tzinfo=timezone.utc)
+
+        if expires_at <= datetime.now(timezone.utc):
+            return None
+
+    return endpoint

@@ -10,6 +10,7 @@ from app.services.endpoint_service import (
     get_user_endpoint_by_id,
     update_user_endpoint,
     delete_user_endpoint,
+    get_active_endpoint_by_token,
 )
 from app.core.webhook_security import hash_webhook_token
 
@@ -542,3 +543,136 @@ def test_create_endpoint_without_expiration(db_session):
     db_session.refresh(endpoint)
 
     assert endpoint.expires_at is None
+
+
+def test_get_active_endpoint_by_token_returns_endpoint(db_session):
+    user = User(
+        full_name="Webhook Token User",
+        email="webhook-tok@example.com",
+        hashed_password="test-hash",
+    )
+
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+
+    endpoint, webhook_token = create_endpoint(
+        db=db_session,
+        endpoint_data=EndpointCreate(
+            name='Token Lookup Hook',
+        ),
+        user_id=user.id,
+    )
+
+    retrieved_endpoint = get_active_endpoint_by_token(
+        db=db_session,
+        webhook_token=webhook_token,
+    )
+
+    assert retrieved_endpoint is not None
+    assert retrieved_endpoint.id == endpoint.id
+    assert retrieved_endpoint.name == "Token Lookup Hook"
+    assert retrieved_endpoint.is_active is True
+
+
+def test_get_active_endpoint_by_token_returns_none_for_invalid_token(db_session):
+    retrieved_endpoint = get_active_endpoint_by_token(
+        db=db_session,
+        webhook_token="whsec_invalid_token",
+        )
+
+    assert retrieved_endpoint is None
+
+
+def test_get_active_endpoint_by_token_returns_none_for_inactive_endpoint(db_session):
+    user = User(
+        full_name="Inactive Webhook User",
+        email="inactive-webhook@example.com",
+        hashed_password="test-hash",
+    )
+
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+
+    endpoint, webhook_token = create_endpoint(
+        db=db_session,
+        endpoint_data=EndpointCreate(
+            name='Inactive Hook',
+        ),
+        user_id=user.id,
+    )
+
+    endpoint.is_active = False
+    db_session.commit()
+
+    retrieved_endpoint = get_active_endpoint_by_token(
+        db=db_session,
+        webhook_token=webhook_token,
+    )
+
+    assert retrieved_endpoint is None
+
+
+def test_get_active_endpoint_by_token_returns_none_for_expired_endpoint(db_session):
+    user = User(
+        full_name="Expired Webhook User",
+        email="expired-webhook@example.com",
+        hashed_password="test-hash",
+    )
+
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+
+    expiration = datetime.now(timezone.utc) + timedelta(days=1)
+
+    endpoint, webhook_token = create_endpoint(
+        db=db_session,
+        endpoint_data=EndpointCreate(
+            name="Expired Hook",
+            expires_at=expiration,
+        ),
+        user_id=user.id,
+    )
+
+    endpoint.expires_at = (
+        datetime.now(timezone.utc) - timedelta(days=1)
+    )
+    db_session.commit()
+
+    retrieved_endpoint = get_active_endpoint_by_token(
+        db=db_session,
+        webhook_token=webhook_token,
+    )
+
+    assert retrieved_endpoint is None
+
+
+def test_get_active_endpoint_by_token_accepts_no_expiration(db_session):
+    user = User(
+        full_name="no Expired Webhook User",
+        email="no-expiration-webhook@example.com",
+        hashed_password="test-hash",
+    )
+
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+
+    endpoint, webhook_token = create_endpoint(
+        db=db_session,
+        endpoint_data=EndpointCreate(
+            name="Permanent Hook",
+        ),
+        user_id=user.id,
+    )
+
+    retrieved_endpoint = get_active_endpoint_by_token(
+        db=db_session,
+        webhook_token=webhook_token,
+    )
+
+    assert retrieved_endpoint is not None
+    assert retrieved_endpoint.id == endpoint.id
+    assert retrieved_endpoint.expires_at is None

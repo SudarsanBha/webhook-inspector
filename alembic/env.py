@@ -1,14 +1,10 @@
 from app.db.base import Base
 from app.core.config import settings
-from app.models.user import User
-from app.models.endpoint import WebhookEndpoint
-from app.models.webhook_request import WebhookRequest
+import app.models
 
 from logging.config import fileConfig
-
 from sqlalchemy import engine_from_config
 from sqlalchemy import pool
-
 from alembic import context
 
 
