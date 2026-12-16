@@ -57,6 +57,9 @@ def test_list_webhook_requests_success(client, db_session):
     assert response.json()["total"] == 1
     assert len(response.json()["items"]) == 1
     assert response.json()["items"][0]["method"] == "POST"
+    assert response.json()["items"][0]["json_body"] == {
+        "message": "Hello"
+    }
 
 
 def test_list_webhook_requests_without_token(client):
@@ -227,6 +230,7 @@ def test_get_webhook_request_success(client, db_session):
     assert data["body"] == '{"message": "Hello"}'
     assert data["source_ip"] == "127.0.0.1"
     assert data["received_at"] is not None
+    assert data["json_body"] == {"message": "Hello"}
 
 
 def test_get_webhook_request_wrong_endpoint(client, db_session):
