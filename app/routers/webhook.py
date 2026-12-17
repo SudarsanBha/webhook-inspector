@@ -2,6 +2,7 @@ from datetime import datetime
 
 from fastapi import APIRouter, Request, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
+from redis.asyncio import Redis
 
 from app.db.dependencies import get_db
 from app.services.endpoint_service import (
@@ -17,9 +18,12 @@ from app.schemas.webhook import (
     WebhookRequestResponse,
     WebhookRequestListResponse,
 )
-from app.core.dependencies import get_current_user
+from app.core.dependencies import (
+    get_current_user,
+    get_redis,
+)
 from app.models.user import User
-
+from app.services.rate_limit_service import check_rate_limit
 
 ALLOWED_METHODS = ["GET", "POST", "PATCH", "PUT", "DELETE"]
 MAX_WEBHOOK_BODY_SIZE = 1024 * 1024 #1MB
@@ -36,6 +40,7 @@ router = APIRouter(
 async def receive_webhook(
     webhook_token: str,
     request: Request,
+    redis: Redis = Depends(get_redis),
     db: Session = Depends(get_db),
 ):
     endpoint = get_active_endpoint_by_token(
@@ -47,6 +52,18 @@ async def receive_webhook(
         raise HTTPException(
             status_code=404,
             detail="Webhook endpoint not found or inactive."
+        )
+
+    allowed, retry_after = await check_rate_limit(
+        redis=redis,
+        endpoint_id=endpoint.id,
+    )
+
+    if not allowed:
+        raise HTTPException(
+            status_code=429,
+            detail="Rate limit exceeded. Try again later.",
+            headers={"Retry-After": str(retry_after)},
         )
 
     body_chunks = []

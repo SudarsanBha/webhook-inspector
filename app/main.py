@@ -1,15 +1,28 @@
 from fastapi import FastAPI, Depends
+from contextlib import asynccontextmanager
 
 from app.core.config import settings
 from app.core.dependencies import get_current_user
+from app.core.redis import create_redis_client
 from app.models.user import User
 from app.routers.auth import router as auth_router
 from app.routers.endpoints import router as endpoints_router
 from app.routers.webhook import router as webhooks_router
 
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    redis_client = create_redis_client()
+    app.state.redis = redis_client
+
+    await redis_client.ping()
+    yield
+    await redis_client.aclose()
+
+
 app = FastAPI(
     title=settings.APP_NAME,
     debug=settings.DEBUG,
+    lifespan=lifespan,
 )
 
 app.include_router(auth_router)

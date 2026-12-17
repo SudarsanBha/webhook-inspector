@@ -5,6 +5,7 @@ class Settings(BaseSettings):
     APP_ENV: str = "developement"
     DEBUG: bool = True
     DATABASE_URL: str = "sqlite:///./webhook_inspector.db"
+    REDIS_URL: str = "redis://localhost:6379/0"
     SECRET_KEY: str = "developement-only-change-this-secret"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     model_config=SettingsConfigDict(

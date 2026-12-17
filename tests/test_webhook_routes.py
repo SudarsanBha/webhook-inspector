@@ -1,7 +1,9 @@
 import pytest
 import json
 from datetime import datetime, timezone, timedelta
+from redis import Redis
 
+from app.core.config import settings
 from app.models.user import User
 from app.schemas.endpoint import EndpointCreate
 from app.services.endpoint_service import create_endpoint
@@ -454,3 +456,63 @@ def test_receive_webhook_expired_endpoint(client, db_session):
     ).first()
 
     assert saved_request is None
+
+@pytest.mark.anyio
+async def test_webhook_rate_limit_returns_429(client, clean_rate_limit):
+    register_response = client.post(
+        "/api/auth/register",
+        json={
+            "full_name": "Rate-Limit User",
+            "email": "rate-limit@example.com",
+            "password": "test-hash",
+        }
+    )
+    assert register_response.status_code == 201
+
+    login_response = client.post(
+        "/api/auth/login",
+        json={
+            "email": "rate-limit@example.com",
+            "password": "test-hash",
+        }
+    )
+    assert login_response.status_code == 200
+
+    access_token = login_response.json()["access_token"]
+
+    endpoint_response = client.post(
+        "/api/endpoints/",
+        headers={
+            "Authorization": f"Bearer {access_token}"
+        },
+        json={
+            "name": "Rate Limit Test"
+        },
+    )
+    assert endpoint_response.status_code == 201
+
+    webhook_token = endpoint_response.json()["webhook_token"]
+    
+    #await clean_rate_limit(endpoint_response.json()["id"])
+
+    #redis_client = Redis.from_url(settings.REDIS_URL, decode_responses=True)
+    #redis_client.delete(f"webhook:rate_limit:{endpoint_response.json()['id']}")
+
+    for _ in range(60):
+        response = client.post(
+            f"/api/webhooks/{webhook_token}",
+            json={
+                "message": "Test",
+            }
+        )
+        assert response.status_code == 200
+
+    response_1 = client.post(
+        f"/api/webhooks/{webhook_token}",
+        json={
+            "message": "One request too many"
+        },
+    )
+    assert response_1.status_code == 429
+    assert response_1.json()["detail"] == "Rate limit exceeded. Try again later."
+    assert "Retry-After" in response_1.headers
