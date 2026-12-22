@@ -13,6 +13,7 @@ from app.services.webhook_service import (
     create_webhook_request,
     get_endpoint_requests,
     get_webhook_request_by_id,
+    replay_webhook_request,
 )
 from app.schemas.webhook import (
     WebhookRequestResponse,
@@ -242,3 +243,43 @@ def get_webhook_request(
         )
 
     return webhook_request
+
+
+@router.post(
+    "/endpoints/{endpoint_id}/requests/{request_id}/replay",
+    response_model=WebhookRequestResponse,
+)
+def replay_webhook(
+    endpoint_id: int,
+    request_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    endpoint = get_user_endpoint_by_id(
+        db=db,
+        endpoint_id=endpoint_id,
+        user_id=current_user.id,
+    )
+
+    if endpoint is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Webhook endpoint not found.",
+        )
+
+    original_request = get_webhook_request_by_id(
+        db=db,
+        request_id=request_id,
+        endpoint_id=endpoint_id,
+    )
+
+    if original_request is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Webhook request not found.",
+        )
+
+    return replay_webhook_request(
+        db=db,
+        original_request=original_request,
+    )

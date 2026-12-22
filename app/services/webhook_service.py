@@ -81,3 +81,18 @@ def get_webhook_request_by_id(
     )
 
     return db.scalar(query)
+
+
+def replay_webhook_request(
+    db: Session,
+    original_request: WebhookRequest,
+) -> WebhookRequest:
+    return create_webhook_request(
+        db=db,
+        endpoint_id=original_request.endpoint_id,
+        method=original_request.method,
+        headers=original_request.headers,
+        query_params=original_request.query_params,
+        body=original_request.body,
+        source_ip=original_request.source_ip,
+)

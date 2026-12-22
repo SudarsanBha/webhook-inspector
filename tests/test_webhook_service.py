@@ -8,6 +8,7 @@ from app.services.webhook_service import (
     create_webhook_request,
     get_endpoint_requests,
     get_webhook_request_by_id,
+    replay_webhook_request,
 )
 
 def test_create_webhook_request_success(db_session):
@@ -275,3 +276,51 @@ def test_get_webhook_request_wrong_endpoint(db_session):
     )
 
     assert result is None
+
+
+def test_reply_webhook_request_success(db_session):
+    user = User(
+        full_name="Reply Test User",
+        email="reply-test@example.com",
+        hashed_password="test-hash",
+    )
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+
+    endpoint, _ = create_endpoint(
+        db=db_session,
+        endpoint_data=EndpointCreate(
+            name="Test Reply Test Hook",
+        ),
+        user_id=user.id,
+    )
+
+    original_request = create_webhook_request(
+        db=db_session,
+        endpoint_id=endpoint.id,
+        method="POST",
+        headers={
+            "content-type": "application/json",
+        },
+        query_params={
+            "source": "test",
+        },
+        body='{"message": "Hello Webhook"}',
+        source_ip="127.0.0.1",
+    )
+
+    replied_request = replay_webhook_request(
+        db=db_session,
+        original_request=original_request,
+    )
+
+    assert replied_request.id != original_request.id
+    assert replied_request.endpoint_id == original_request.endpoint_id
+    assert replied_request.method == original_request.method
+    assert replied_request.headers == original_request.headers
+    assert replied_request.query_params == original_request.query_params
+    assert replied_request.body == original_request.body
+    assert replied_request.source_ip == original_request.source_ip
+    assert original_request.id is not None
+    assert original_request.body == '{"message": "Hello Webhook"}'

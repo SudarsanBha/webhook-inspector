@@ -801,3 +801,192 @@ def test_list_webhook_requests_rejects_invalid_date_range(client):
     )
 
     assert response.status_code == 422
+
+
+def test_replay_webhook_request_success(client, db_session):
+    client.post(
+        "/api/auth/register",
+        json={
+            "full_name": "Replay User",
+            "email": "replay-user@example.com",
+            "password": "test-hash",
+        }
+    )
+
+    login_response = client.post(
+        "/api/auth/login",
+        json={
+            "email": "replay-user@example.com",
+            "password": "test-hash",
+        },
+    )
+
+    token = login_response.json()["access_token"]
+
+    headers = {
+        "Authorization": f"Bearer {token}"
+    }
+
+    user = db_session.query(User).filter(User.email == "replay-user@example.com").first()
+
+    endpoint, _ = create_endpoint(
+        db=db_session,
+        endpoint_data=EndpointCreate(
+            name="Test Reply Test Hook",
+        ),
+        user_id=user.id,
+    )
+
+    original_request = create_webhook_request(
+        db=db_session,
+        endpoint_id=endpoint.id,
+        method="POST",
+        headers={
+            "content-type": "application/json",
+        },
+        query_params={
+            "source": "test",
+        },
+        body='{"message": "Hello Webhook"}',
+        source_ip="127.0.0.1",
+    )
+
+    response = client.post(
+        f"/api/webhooks/endpoints/{endpoint.id}/requests/{original_request.id}/replay",
+        headers=headers,
+    )
+
+    assert response.status_code == 200
+
+    replayed_data = response.json()
+    assert replayed_data["id"] != original_request.id
+    assert replayed_data["endpoint_id"] == original_request.endpoint.id
+    assert replayed_data["method"] == "POST"
+    assert replayed_data["headers"]["content-type"] == "application/json"
+    assert replayed_data["query_params"]["source"] == "test"
+    assert replayed_data["body"] == '{"message": "Hello Webhook"}'
+    assert replayed_data["source_ip"] == "127.0.0.1"
+
+    # Verify the original request remains unchanged
+    db_session.refresh(original_request)
+
+    assert original_request.body == '{"message": "Hello Webhook"}'
+    assert original_request.id != replayed_data["id"]
+
+
+def test_replay_webhook_request_without_token(client):
+    response = client.post(
+        "/api/webhooks/endpoints/1/requests/1/replay"
+    )
+
+    assert response.status_code == 401
+
+
+def test_replay_webhook_request_wrong_user(db_session, client):
+    client.post(
+        "/api/auth/register",
+        json={
+            "full_name": "Owner User",
+            "email": "owner-user@example.com",
+            "password": "test-hash",
+        }
+    )
+
+    client.post(
+        "/api/auth/register",
+        json={
+            "full_name": "Second User",
+            "email": "second-user@example.com",
+            "password": "test-hash",
+        }
+    )
+
+    user = db_session.query(User).filter(User.email == "owner-user@example.com").first()
+
+    endpoint, _ = create_endpoint(
+        db=db_session,
+        endpoint_data=EndpointCreate(
+            name="Test Reply Wrong User Hook",
+        ),
+        user_id=user.id,
+    )
+
+    original_request = create_webhook_request(
+        db=db_session,
+        endpoint_id=endpoint.id,
+        method="POST",
+        headers={},
+        query_params={},
+        body='{"message": "Private Webhook"}',
+        source_ip="127.0.0.1",
+    )
+
+    login_response = client.post(
+        "/api/auth/login",
+        json={
+            "email": "second-user@example.com",
+            "password": "test-hash",
+        },
+    )
+
+    token = login_response.json()["access_token"]
+
+    headers = {
+        "Authorization": f"Bearer {token}"
+    }
+
+
+    response = client.post(
+        f"/api/webhooks/endpoints/{endpoint.id}/requests/{original_request.id}/replay",
+        headers=headers,
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Webhook endpoint not found."
+
+    # No duplicate request should have been created.
+
+    assert db_session.query(WebhookRequest).filter(WebhookRequest.endpoint_id == endpoint.id).count() == 1
+
+
+def test_replay_webhook_nonexistent_request(client, db_session):
+    client.post(
+        "/api/auth/register",
+        json={
+            "full_name": "Nonexistent request User",
+            "email": "nonexistent-request-user@example.com",
+            "password": "test-hash",
+        }
+    )
+
+    login_response = client.post(
+        "/api/auth/login",
+        json={
+            "email": "nonexistent-request-user@example.com",
+            "password": "test-hash",
+        },
+    )
+
+    token = login_response.json()["access_token"]
+
+    headers = {
+        "Authorization": f"Bearer {token}"
+    }
+
+    user = db_session.query(User).filter(User.email == "nonexistent-request-user@example.com").first()
+
+    endpoint, _ = create_endpoint(
+        db=db_session,
+        endpoint_data=EndpointCreate(
+            name="Test Reply Test Hook",
+        ),
+        user_id=user.id,
+    )
+
+    response = client.post(
+        f"/api/webhooks/endpoints/{endpoint.id}/requests/99999/replay",
+        headers=headers,
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Webhook request not found."
