@@ -1,6 +1,7 @@
 import pytest
 from sqlalchemy.exc import IntegrityError
 from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
 
 from app.models.user import User
 from app.schemas.endpoint import EndpointCreate, EndpointUpdate
@@ -676,3 +677,85 @@ def test_get_active_endpoint_by_token_accepts_no_expiration(db_session):
     assert retrieved_endpoint is not None
     assert retrieved_endpoint.id == endpoint.id
     assert retrieved_endpoint.expires_at is None
+
+
+def test_get_acttive_endpoint_by_token_accepts_future_expiration(db_session):
+    user = User(
+        full_name="Future Expired Webhook User",
+        email="future-expiration-webhook@example.com",
+        hashed_password="test-hash",
+    )
+
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+
+    expiration = datetime.now(timezone.utc) + timedelta(days=7)
+
+    endpoint, webhook_token = create_endpoint(
+        db=db_session,
+        endpoint_data=EndpointCreate(
+            name="Future Expiration Hook",
+            expires_at=expiration
+        ),
+        user_id=user.id,
+    )
+
+    retrieved_endpoint = get_active_endpoint_by_token(
+        db=db_session,
+        webhook_token=webhook_token,
+    )
+    assert retrieved_endpoint is not None
+    assert retrieved_endpoint.id == endpoint.id
+
+
+def test_get_active_endpoint_by_token_handles_naive_future_expiration(db_session):
+    user = User(
+        full_name="Naive Expiration Webhook User",
+        email="naive-expiration-webhook@example.com",
+        hashed_password="test-hash",
+    )
+
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+
+    endpoint, webhook_token = create_endpoint(
+        db=db_session,
+        endpoint_data=EndpointCreate(
+            name="Naive Expiration Hook",
+        ),
+        user_id=user.id,
+    )
+
+    endpoint.expires_at = (
+        datetime.now(timezone.utc) + timedelta(days=7)
+    ).replace(tzinfo=None)
+
+    db_session.commit()
+    db_session.refresh(endpoint)
+
+    retrieved_endpoint = get_active_endpoint_by_token(
+        db=db_session,
+        webhook_token=webhook_token,
+    )
+    assert retrieved_endpoint is not None
+    assert retrieved_endpoint.id == endpoint.id
+    assert endpoint.expires_at.tzinfo is None
+
+
+def test_get_active_endpoint_by_token_with_aware_future_expiration(db_session):
+    endpoint = SimpleNamespace(
+        id=1,
+        expires_at=datetime.now(timezone.utc) + timedelta(days=7)
+    )
+
+    class FakeDB:
+        def scalar(self, query):
+            return endpoint
+
+    retrieved_endpoint = get_active_endpoint_by_token(
+        db=FakeDB(),
+        webhook_token="whsec_test_token",
+    )
+    assert retrieved_endpoint is endpoint
