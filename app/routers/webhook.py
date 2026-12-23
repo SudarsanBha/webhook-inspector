@@ -15,6 +15,11 @@ from app.services.webhook_service import (
     get_webhook_request_by_id,
     replay_webhook_request,
 )
+from app.services.redaction_service import (
+    redact_headers,
+    redact_query_params,
+    redact_request_body,
+)
 from app.schemas.webhook import (
     WebhookRequestResponse,
     WebhookRequestListResponse,
@@ -54,7 +59,7 @@ async def receive_webhook(
             status_code=404,
             detail="Webhook endpoint not found or inactive."
         )
-
+    # Check rate limit
     allowed, retry_after = await check_rate_limit(
         redis=redis,
         endpoint_id=endpoint.id,
@@ -67,6 +72,7 @@ async def receive_webhook(
             headers={"Retry-After": str(retry_after)},
         )
 
+    # Read request body with size limit
     body_chunks = []
     body_size = 0
 
@@ -90,53 +96,23 @@ async def receive_webhook(
     if not body:
         body = None
 
-    SENSITIVE_HEADERS = {
-        "authorization",
-        "proxy-authorization",
-        "cookie",
-        "set-cookie",
-        "x-api-key",
-        "api_key",
-        "x-auth-token",
-    }
+    # Redact sensitive JSON fields.
+    body = redact_request_body(body)
 
-    headers = {
-        key: (
-            "[REDACTED]"
-            if key.lower() in SENSITIVE_HEADERS
-            else value
-        )
-        for key, value in request.headers.items()
-    }
+    # Redact Sensitive Headers.
+    headers = redact_headers(dict(request.headers))
 
-    SENSITIVE_PARAMS = {
-        "token",
-        "access_token",
-        "refresh_token",
-        "api-key",
-        "apikey",
-        "password",
-        "secret",
-        "client_secret",
-        "signature",
-        "api_key",
-    }
+    # Redact Sensitive Query paramenters
+    query_params = redact_query_params(dict(request.query_params))
 
-    query_params = {
-        key: (
-            "[REDACTED]"
-            if key.lower() in SENSITIVE_PARAMS
-            else value
-        )
-        for key, value in request.query_params.items()
-    }
-
+    # Get Source IP
     source_ip = (
         request.client.host
         if request.client
         else None
     )
 
+    # Save webhook request
     webhook_request = create_webhook_request(
         db=db,
         endpoint_id=endpoint.id,
