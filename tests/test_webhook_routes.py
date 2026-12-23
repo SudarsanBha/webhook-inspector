@@ -2,12 +2,14 @@ import pytest
 import json
 from datetime import datetime, timezone, timedelta
 from redis import Redis
+from redis.exceptions import RedisError
 
 from app.core.config import settings
 from app.models.user import User
 from app.schemas.endpoint import EndpointCreate
 from app.services.endpoint_service import create_endpoint
 from app.models.webhook_request import WebhookRequest
+from app.routers import webhook as webhook_router
 
 def test_receive_webhook_success(client, db_session):
     user = User(
@@ -516,3 +518,43 @@ async def test_webhook_rate_limit_returns_429(client, clean_rate_limit):
     assert response_1.status_code == 429
     assert response_1.json()["detail"] == "Rate limit exceeded. Try again later."
     assert "Retry-After" in response_1.headers
+
+
+@pytest.mark.anyio
+async def test_webhook_returns_503_when_redis_unavailable(client, db_session, monkeypatch):
+    user = User(
+        full_name="Redis Failure Test",
+        email="redis-failure@example.com",
+        hashed_password="test-hash",
+    )
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+
+    endpoint, webhook_token = create_endpoint(
+        db=db_session,
+        endpoint_data=EndpointCreate(
+            name="Redis Failure Hook"
+        ),
+        user_id=user.id,
+    )
+
+    async def simulate_redis_failure(**kwargs):
+        raise RedisError("Redis Unavailable")
+
+    monkeypatch.setattr(webhook_router, "check_rate_limit", simulate_redis_failure)
+
+    response = client.post(
+        f"/api/webhooks/{webhook_token}",
+        json={
+            "message": "Test redis failure."
+        }
+    )
+    assert response.status_code == 503
+    assert response.json()["detail"] == (
+        "Webhook service temporarily unavailable."
+    )
+    saved_request = db_session.query(WebhookRequest).filter(
+        WebhookRequest.endpoint_id == endpoint.id
+        ).first()
+    assert saved_request is None

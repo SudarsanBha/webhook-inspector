@@ -13,10 +13,11 @@ from app.routers.webhook import router as webhooks_router
 async def lifespan(app: FastAPI):
     redis_client = create_redis_client()
     app.state.redis = redis_client
-
-    await redis_client.ping()
-    yield
-    await redis_client.aclose()
+    try:
+        await redis_client.ping()
+        yield
+    finally:
+        await redis_client.aclose()
 
 
 app = FastAPI(

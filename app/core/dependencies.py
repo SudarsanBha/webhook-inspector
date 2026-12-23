@@ -8,11 +8,9 @@ from app.models.user import User
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
-"""
-oauth2_scheme = OAuth2PasswordBearer(
-    tokenUrl="/api/auth/login"
-)
-"""
+
+# oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
+
 def get_redis(request: Request):
     return request.app.state.redis
 

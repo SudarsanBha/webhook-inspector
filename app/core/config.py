@@ -2,12 +2,12 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     APP_NAME: str = "Webhook Inspector"
-    APP_ENV: str = "developement"
+    APP_ENV: str = "development"
     DEBUG: bool = True
     DATABASE_URL: str = "sqlite:///./webhook_inspector.db"
     REDIS_URL: str = "redis://localhost:6379/0"
     WEBHOOK_REQUEST_RETENTION_DAYS: int = 30
-    SECRET_KEY: str = "developement-only-change-this-secret"
+    SECRET_KEY: str
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     model_config=SettingsConfigDict(
         env_file=".env",

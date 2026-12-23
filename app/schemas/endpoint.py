@@ -94,7 +94,7 @@ class EndpointUpdate(BaseModel):
         value = value.strip()
         if len(value) < 2:
             raise ValueError(
-                "Endpoint name must contain atleast 2 characters."
+                "Endpoint name must contain at least 2 characters."
             )
         return value
 
@@ -102,7 +102,7 @@ class EndpointUpdate(BaseModel):
     def validate_update(self):
         if not self.model_fields_set:
             raise ValueError(
-                "At leaset one field must be provided."
+                "At least one field must be provided."
             )
 
         if "is_active" in self.model_fields_set and self.is_active is None:

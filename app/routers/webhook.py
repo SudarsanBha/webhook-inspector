@@ -3,6 +3,7 @@ from datetime import datetime
 from fastapi import APIRouter, Request, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from redis.asyncio import Redis
+from redis.exceptions import RedisError
 
 from app.db.dependencies import get_db
 from app.services.endpoint_service import (
@@ -60,10 +61,16 @@ async def receive_webhook(
             detail="Webhook endpoint not found or inactive."
         )
     # Check rate limit
-    allowed, retry_after = await check_rate_limit(
-        redis=redis,
-        endpoint_id=endpoint.id,
-    )
+    try:
+        allowed, retry_after = await check_rate_limit(
+            redis=redis,
+            endpoint_id=endpoint.id,
+        )
+    except RedisError:
+        raise HTTPException(
+            status_code=503,
+            detail="Webhook service temporarily unavailable."
+        )
 
     if not allowed:
         raise HTTPException(
