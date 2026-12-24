@@ -949,3 +949,89 @@ def test_protected_route_with_none_subject(client):
     )
 
     assert response.status_code == 401
+
+
+def test_protected_route_with_null_subject(client):
+    now = datetime.now(timezone.utc)
+
+    payload = {
+        "sub": None,
+        "iat": now,
+        "exp": now + timedelta(minutes=30),
+        "type": "access",
+    }
+
+    token = jwt.encode(
+        payload,
+        settings.SECRET_KEY,
+        algorithm=ALGORITHM,
+    )
+
+    response = client.get(
+        "/api/protected",
+        headers={
+            "Authorization": f"Bearer {token}",
+        },
+    )
+
+    assert response.status_code == 401
+
+
+def test_protected_route_with_future_iat(client):
+    now = datetime.now(timezone.utc)
+
+    payload = {
+        "sub": "1",
+        "iat": now + timedelta(minutes=10),
+        "exp": now + timedelta(minutes=30),
+        "type": "access",
+    }
+
+    token = jwt.encode(
+        payload,
+        settings.SECRET_KEY,
+        algorithm=ALGORITHM,
+    )
+
+    response = client.get(
+        "/api/protected",
+        headers={
+            "Authorization": f"Bearer {token}"
+        },
+    )
+    assert response.status_code == 401
+
+
+def test_protected_route_with_wrong_secret_key(client):
+    now = datetime.now(timezone.utc)
+
+    payload = {
+        "sub": "1",
+        "iat": now,
+        "exp": now + timedelta(minutes=30),
+        "type": "access",
+    }
+
+    token = jwt.encode(
+        payload,
+        "Incorrect-secret_key-for-testing",
+        algorithm=ALGORITHM,
+    )
+
+    response = client.get(
+        "/api/protected",
+        headers={
+            "Authorization": f"Bearer {token}"
+        },
+    )
+    assert response.status_code == 401
+
+
+def test_protected_route_with_malformed_bearer_header(client):
+    response = client.get(
+        "/api/protected",
+        headers={
+            "Authorization": "Bearer invalid-token"
+        },
+    )
+    assert response.status_code == 401
