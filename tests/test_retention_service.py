@@ -1,5 +1,6 @@
 from datetime import timezone, datetime, timedelta
 
+import app.services.retention_service as retention_service
 from app.models.user import User
 from app.schemas.endpoint import EndpointCreate
 from app.services.endpoint_service import create_endpoint
@@ -177,3 +178,53 @@ def test_delete_expired_endpoints_preserves_endpoints_without_expiration(db_sess
     deleted_count = delete_expired_endpoints(db=db_session)
     assert deleted_count == 0
     assert db_session.get(type(permanent_endpoint), permanent_endpoint.id) is not None
+
+
+def test_delete_old_webhook_requests_preserves_request_at_cutoff(db_session, monkeypatch):
+    user = User(
+        full_name="Boundry Test User",
+        email="boundry@example.com",
+        hashed_password="hashed-test",
+    )
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+
+    endpoint, _ = create_endpoint(
+        db=db_session,
+        endpoint_data=EndpointCreate(
+            name= "Boundry Test Hook"
+        ),
+        user_id=user.id,
+    )
+
+    fixed_now = datetime(2026, 12, 24, 12, 0, 0, tzinfo=timezone.utc)
+    retention_days = 30
+
+    cutoff_time = fixed_now - timedelta(days=retention_days)
+
+    request = create_webhook_request(
+        db=db_session,
+        endpoint_id=endpoint.id,
+        method="POST",
+        query_params={},
+        headers={},
+        body="Boundry request",
+        source_ip="127.0.0.1",
+    )
+
+    request.received_at = cutoff_time
+    db_session.commit()
+
+    class FixedDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            if tz is None:
+                return fixed_now.replace(tzinfo=None)
+            return fixed_now.astimezone(tz)
+
+    monkeypatch.setattr(retention_service, "datetime", FixedDateTime)
+
+    deleted_count = delete_old_webhook_requests(db=db_session)
+    assert deleted_count == 0
+    assert db_session.get(type(request), request.id) is not None

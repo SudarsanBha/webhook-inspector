@@ -3,6 +3,7 @@ from unittest.mock import patch
 
 from app.models.user import User
 from app.schemas.endpoint import EndpointCreate
+from app.models.webhook_request import WebhookRequest
 from app.services.endpoint_service import create_endpoint
 from app.services.webhook_service import (
     create_webhook_request,
@@ -124,6 +125,10 @@ def test_create_webhook_request_rolls_back_on_commit_failures(db_session):
             )
 
     assert db_session.is_active is True
+    saved_request = db_session.query(WebhookRequest).filter(
+        WebhookRequest.endpoint_id == endpoint.id
+        ).first()
+    assert saved_request is None
 
 
 def test_get_endpoint_requests_success(db_session):

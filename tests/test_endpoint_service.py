@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
 from app.models.user import User
+from app.models.endpoint import WebhookEndpoint
 from app.schemas.endpoint import EndpointCreate, EndpointUpdate
 from app.services.endpoint_service import (
     create_endpoint,
@@ -94,7 +95,10 @@ def test_create_endpoint_rolls_back_on_integrity_error(db_session, monkeypatch):
         )
 
     assert rollback_called is True
-
+    saved_endpoint = db_session.query(WebhookEndpoint).filter(
+        WebhookEndpoint.name == "Rollback test hook"
+    ).first()
+    assert saved_endpoint is None
 
 def test_get_user_endpoints_returns_empty_list(db_session):
     endpoints, total = get_user_endpoints(
