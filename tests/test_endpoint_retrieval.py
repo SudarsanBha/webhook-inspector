@@ -23,9 +23,7 @@ def test_retrieve_own_endpoint(client):
         headers={
             "Authorization": f"Bearer {first_access_token}",
         },
-        json={
-            "name": "Retrieval webhook."
-        }
+        json={"name": "Retrieval webhook."},
     )
 
     endpoint_id = create_endpoint.json()["id"]
@@ -45,18 +43,13 @@ def test_retrieve_own_endpoint(client):
 
 
 def test_retrieve_endpoint_without_authentication(client):
-    response = client.get(
-        "/api/endpoints/1"
-    )
+    response = client.get("/api/endpoints/1")
     assert response.status_code == 401
 
 
 def test_retrieve_endpoint_with_invalid_token(client):
     response = client.get(
-        "/api/endpoints/1",
-        headers={
-            "Authorization": "Bearer invalid_token"
-        }
+        "/api/endpoints/1", headers={"Authorization": "Bearer invalid_token"}
     )
     assert response.status_code == 401
 
@@ -116,9 +109,7 @@ def test_user_cannot_retrieve_another_users_endpoint(client):
         headers={
             "Authorization": f"Bearer {first_access_token}",
         },
-        json={
-            "name": "First user private webhook."
-        }
+        json={"name": "First user private webhook."},
     )
 
     endpoint_id = first_user_response.json()["id"]
@@ -178,18 +169,14 @@ def test_retrieve_endpoint_response_fields(client):
         headers={
             "Authorization": f"Bearer {first_access_token}",
         },
-        json={
-            "name": "Fields webhook."
-        }
+        json={"name": "Fields webhook."},
     )
 
     endpoint_id = first_user_response.json()["id"]
 
     response = client.get(
         f"/api/endpoints/{endpoint_id}",
-        headers = {
-            "Authorization": f"Bearer {first_access_token}"
-        }
+        headers={"Authorization": f"Bearer {first_access_token}"},
     )
     data = response.json()
     assert response.status_code == 200
@@ -223,7 +210,7 @@ def test_retrieve_endpoint_with_invalid_id(client):
     token = login_response.json()["access_token"]
 
     response = client.get(
-        f"/api/endpoints/invcalid",
+        "/api/endpoints/invcalid",
         headers={
             "Authorization": f"Bearer {token}",
         },
@@ -251,35 +238,25 @@ def test_list_multiple_user_endpoints(client):
     )
 
     token = login_response.json()["access_token"]
-    names = [
-        "Stripe Webhook",
-        "Github Webhook",
-        "Shopify Webhook"
-    ]
+    names = ["Stripe Webhook", "Github Webhook", "Shopify Webhook"]
 
-    for name in names: create_response = client.post(
-        f"/api/endpoints/",
-        headers={
-            "Authorization": f"Bearer {token}",
-        },
-        json={
-            "name": name
-        }
-    )
+    for name in names:
+        create_response = client.post(
+            "/api/endpoints/",
+            headers={
+                "Authorization": f"Bearer {token}",
+            },
+            json={"name": name},
+        )
 
     assert create_response.status_code == 201
 
     response = client.get(
-        "/api/endpoints/",
-        headers={
-            "Authorization": f"Bearer {token}"
-        }
+        "/api/endpoints/", headers={"Authorization": f"Bearer {token}"}
     )
 
     assert response.status_code == 200
     assert response.json()["total"] == 3
     assert len(response.json()["items"]) == 3
-    returned_names = {
-        item["name"] for item in response.json()["items"]
-    }
+    returned_names = {item["name"] for item in response.json()["items"]}
     assert returned_names == set(names)

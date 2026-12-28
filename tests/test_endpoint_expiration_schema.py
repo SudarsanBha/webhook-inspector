@@ -1,10 +1,13 @@
+from datetime import UTC, datetime, timedelta
+
 import pytest
-from datetime import datetime, timedelta, timezone
 from pydantic import ValidationError
+
 from app.schemas.endpoint import EndpointCreate
 
+
 def test_endpoint_create_accepts_future_expiration():
-    expiration = datetime.now(timezone.utc) + timedelta(days=7)
+    expiration = datetime.now(UTC) + timedelta(days=7)
     endpoint = EndpointCreate(
         name="Temporary Hook",
         expires_at=expiration,
@@ -13,7 +16,7 @@ def test_endpoint_create_accepts_future_expiration():
 
 
 def test_endpoint_create_rejects_past_expiration():
-    expiration = datetime.now(timezone.utc) - timedelta(days=1)
+    expiration = datetime.now(UTC) - timedelta(days=1)
     with pytest.raises(ValidationError):
         EndpointCreate(
             name="Temporary Hook",

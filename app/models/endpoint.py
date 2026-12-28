@@ -1,18 +1,19 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
-from sqlalchemy import Boolean, String, Integer, ForeignKey, DateTime
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
 
+
 class WebhookEndpoint(Base):
-    __tablename__="webhook_endpoints"
+    __tablename__ = "webhook_endpoints"
 
     id: Mapped[int] = mapped_column(
         Integer,
         primary_key=True,
         index=True,
-        )
+    )
 
     user_id: Mapped[int] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"),
@@ -45,17 +46,12 @@ class WebhookEndpoint(Base):
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        default=lambda:datetime.now(timezone.utc),
+        default=lambda: datetime.now(UTC),
         nullable=False,
     )
 
-    owner = relationship(
-        "User",
-        back_populates="endpoints"
-    )
+    owner = relationship("User", back_populates="endpoints")
 
     requests = relationship(
-        "WebhookRequest",
-        back_populates="endpoint",
-        cascade="all, delete-orphan"
+        "WebhookRequest", back_populates="endpoint", cascade="all, delete-orphan"
     )

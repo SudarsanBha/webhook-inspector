@@ -15,6 +15,7 @@ local ttl = redis.call("TTL", KEYS[1])
 return {current, ttl}
 """
 
+
 async def check_rate_limit(
     redis: Redis,
     endpoint_id: int,

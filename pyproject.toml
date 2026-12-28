@@ -1,0 +1,4 @@
+[tool.ruff.lint.per-file-ignores]
+"app/core/dependencies.py" = ["B008"]
+"app/main.py" = ["B008"]
+"app/routers/*.py" = ["B008"]

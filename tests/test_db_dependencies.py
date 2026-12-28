@@ -1,5 +1,7 @@
 from unittest.mock import MagicMock
+
 from app.db import dependencies
+
 
 def test_get_db_closes_session(monkeypatch):
     fake_db = MagicMock()

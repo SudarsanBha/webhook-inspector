@@ -25,19 +25,14 @@ def test_list_user_endpoint(client):
 
     create_response = client.post(
         "/api/endpoints/",
-        json={
-            "name": "Stripe Webhook"
-        },
+        json={"name": "Stripe Webhook"},
         headers=headers,
     )
     assert create_response.status_code == 201
 
-    list_response = client.get(
-        "/api/endpoints/",
-        headers=headers
-    )
+    list_response = client.get("/api/endpoints/", headers=headers)
     assert list_response.status_code == 200
-    data=list_response.json()
+    data = list_response.json()
     assert data["total"] == 1
     assert data["limit"] == 20
     assert data["offset"] == 0
@@ -70,12 +65,9 @@ def test_list_endpoints_when_user_has_none(client):
     access_token = login_response.json()["access_token"]
     headers = {"Authorization": f"Bearer {access_token}"}
 
-    list_response = client.get(
-        "/api/endpoints/",
-        headers=headers
-    )
+    list_response = client.get("/api/endpoints/", headers=headers)
 
-    data=list_response.json()
+    data = list_response.json()
     assert list_response.status_code == 200
     assert data["total"] == 0
     assert data["limit"] == 20
@@ -84,19 +76,14 @@ def test_list_endpoints_when_user_has_none(client):
 
 
 def test_list_endpoints_without_authentication(client):
-    response = client.get(
-        "/api/endpoints/"
-    )
+    response = client.get("/api/endpoints/")
 
     assert response.status_code == 401
 
 
 def test_list_endpoints_with_invalid_token(client):
     response = client.get(
-        "/api/endpoints/",
-        headers={
-            "Authorization": "Bearer invalid_token"
-        }
+        "/api/endpoints/", headers={"Authorization": "Bearer invalid_token"}
     )
 
     assert response.status_code == 401
@@ -282,9 +269,7 @@ def test_list_endpoints_only_returns_current_users_endpoints(client):
         headers={
             "Authorization": f"Bearer {first_access_token}",
         },
-        json={
-            "name": "First user webhook."
-        }
+        json={"name": "First user webhook."},
     )
 
     client.post(
@@ -311,9 +296,7 @@ def test_list_endpoints_only_returns_current_users_endpoints(client):
         headers={
             "Authorization": f"Bearer {second_access_token}",
         },
-        json={
-            "name": "Second user webhook."
-        }
+        json={"name": "Second user webhook."},
     )
 
     response = client.get(
@@ -353,9 +336,7 @@ def test_list_endpoints_does_not_expose_sensitive_tokens(client):
         headers={
             "Authorization": f"Bearer {first_access_token}",
         },
-        json={
-            "name": "First user webhook."
-        }
+        json={"name": "First user webhook."},
     )
 
     response = client.get(
@@ -365,9 +346,10 @@ def test_list_endpoints_does_not_expose_sensitive_tokens(client):
         },
     )
     assert response.status_code == 200
-    item =  response.json()["items"][0]
+    item = response.json()["items"][0]
     assert "token_hash" not in item
     assert "webhook_token" not in item
+
 
 def test_list_endpoints_respects_limit(client):
     client.post(
@@ -392,12 +374,10 @@ def test_list_endpoints_respects_limit(client):
     for name in ["Webhook one", "Webhook two", "Webhook three"]:
         client.post(
             "/api/endpoints/",
-            headers={
-                "Authorization": f"Bearer {access_token}"
-            },
+            headers={"Authorization": f"Bearer {access_token}"},
             json={
                 "name": name,
-            }
+            },
         )
 
     response = client.get(
@@ -434,12 +414,10 @@ def test_list_endpoints_respects_offset(client):
     for name in ["Webhook one", "Webhook two", "Webhook three"]:
         client.post(
             "/api/endpoints/",
-            headers={
-                "Authorization": f"Bearer {access_token}"
-            },
+            headers={"Authorization": f"Bearer {access_token}"},
             json={
                 "name": name,
-            }
+            },
         )
 
     response = client.get(
@@ -479,12 +457,10 @@ def test_list_endpoints_newest_first(client):
     for name in ["Webhook one", "Webhook two", "Webhook three"]:
         client.post(
             "/api/endpoints/",
-            headers={
-                "Authorization": f"Bearer {access_token}"
-            },
+            headers={"Authorization": f"Bearer {access_token}"},
             json={
                 "name": name,
-            }
+            },
         )
 
     response = client.get(
@@ -496,9 +472,7 @@ def test_list_endpoints_newest_first(client):
 
     assert response.status_code == 200
 
-    returned_items = [
-        item["name"] for item in response.json()["items"]
-    ]
+    returned_items = [item["name"] for item in response.json()["items"]]
     assert returned_items == [
         "Webhook three",
         "Webhook two",
@@ -527,12 +501,10 @@ def test_list_endpoints_with_offset_beyond_total(client):
     access_token = login_response.json()["access_token"]
     client.post(
         "/api/endpoints/",
-        headers={
-            "Authorization": f"Bearer {access_token}"
-        },
+        headers={"Authorization": f"Bearer {access_token}"},
         json={
             "name": "Only Webhook",
-        }
+        },
     )
 
     response = client.get(
@@ -568,15 +540,14 @@ def test_total_count_only_includes_current_users_endpoints(client):
     )
 
     access_token = login_response.json()["access_token"]
-    for name in ["First Webhook One", "First Webhook Two"]: client.post(
-        "/api/endpoints/",
-        headers={
-            "Authorization": f"Bearer {access_token}"
-        },
-        json={
-            "name": name,
-        }
-    )
+    for name in ["First Webhook One", "First Webhook Two"]:
+        client.post(
+            "/api/endpoints/",
+            headers={"Authorization": f"Bearer {access_token}"},
+            json={
+                "name": name,
+            },
+        )
     client.post(
         "/api/auth/register",
         json={
@@ -595,15 +566,14 @@ def test_total_count_only_includes_current_users_endpoints(client):
     )
 
     second_access_token = login_response_second.json()["access_token"]
-    for name1 in ["Second Webhook One", "Second Webhook Two", "Second Webhook Three"]: client.post(
-        "/api/endpoints/",
-        headers={
-            "Authorization": f"Bearer {second_access_token}"
-        },
-        json={
-            "name": name1,
-        }
-    )
+    for name1 in ["Second Webhook One", "Second Webhook Two", "Second Webhook Three"]:
+        client.post(
+            "/api/endpoints/",
+            headers={"Authorization": f"Bearer {second_access_token}"},
+            json={
+                "name": name1,
+            },
+        )
 
     response = client.get(
         "/api/endpoints/",
@@ -638,12 +608,10 @@ def test_pagination_does_not_expose_other_users_endpoints(client):
     access_token = login_response.json()["access_token"]
     client.post(
         "/api/endpoints/",
-        headers={
-            "Authorization": f"Bearer {access_token}"
-        },
+        headers={"Authorization": f"Bearer {access_token}"},
         json={
             "name": "Private Endpoint",
-        }
+        },
     )
     client.post(
         "/api/auth/register",

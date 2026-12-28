@@ -16,14 +16,10 @@ def test_update_endpoint_name_success(client):
     )
 
     access_token = login_response.json()["access_token"]
-    headers={
-        "Authorization": f"Bearer {access_token}"
-    }
+    headers = {"Authorization": f"Bearer {access_token}"}
     create_response = client.post(
         "/api/endpoints/",
-        json={
-            "name": "Original Hook"
-        },
+        json={"name": "Original Hook"},
         headers=headers,
     )
 
@@ -33,9 +29,7 @@ def test_update_endpoint_name_success(client):
 
     response = client.patch(
         f"/api/endpoints/{endpoint_id}",
-        json={
-            "name": "Updated Hook"
-        },
+        json={"name": "Updated Hook"},
         headers=headers,
     )
 
@@ -64,15 +58,11 @@ def test_deactivate_endpoint_success(client):
     )
 
     access_token = login_response.json()["access_token"]
-    headers={
-        "Authorization": f"Bearer {access_token}"
-    }
+    headers = {"Authorization": f"Bearer {access_token}"}
 
     create_response = client.post(
         "/api/endpoints/",
-        json={
-            "name": "Active Hook"
-        },
+        json={"name": "Active Hook"},
         headers=headers,
     )
 
@@ -82,9 +72,7 @@ def test_deactivate_endpoint_success(client):
 
     response = client.patch(
         f"/api/endpoints/{endpoint_id}",
-        json={
-            "is_active": False
-        },
+        json={"is_active": False},
         headers=headers,
     )
 
@@ -111,14 +99,10 @@ def test_reactivate_endpoint_success(client):
     )
 
     access_token = login_response.json()["access_token"]
-    headers={
-        "Authorization": f"Bearer {access_token}"
-    }
+    headers = {"Authorization": f"Bearer {access_token}"}
     create_response = client.post(
         "/api/endpoints/",
-        json={
-            "name": "InActive Hook"
-        },
+        json={"name": "InActive Hook"},
         headers=headers,
     )
 
@@ -128,18 +112,12 @@ def test_reactivate_endpoint_success(client):
 
     client.patch(
         f"/api/endpoints/{endpoint_id}",
-        json={
-            "is_active": False
-        },
+        json={"is_active": False},
         headers=headers,
     )
 
     response = client.patch(
-        f"/api/endpoints/{endpoint_id}",
-        json={
-            "is_active": True
-        },
-        headers=headers
+        f"/api/endpoints/{endpoint_id}", json={"is_active": True}, headers=headers
     )
 
     assert response.status_code == 200
@@ -165,14 +143,10 @@ def test_update_endpoint_name_and_status_together(client):
     )
 
     access_token = login_response.json()["access_token"]
-    headers={
-        "Authorization": f"Bearer {access_token}"
-    }
+    headers = {"Authorization": f"Bearer {access_token}"}
     create_response = client.post(
         "/api/endpoints/",
-        json={
-            "name": "Original Hook"
-        },
+        json={"name": "Original Hook"},
         headers=headers,
     )
 
@@ -182,11 +156,8 @@ def test_update_endpoint_name_and_status_together(client):
 
     response = client.patch(
         f"/api/endpoints/{endpoint_id}",
-        json={
-            "name": "Updated Hook",
-            "is_active": False
-        },
-        headers=headers
+        json={"name": "Updated Hook", "is_active": False},
+        headers=headers,
     )
 
     assert response.status_code == 200
@@ -212,14 +183,10 @@ def test_update_endpoint_rejects_empty_payload(client):
     )
 
     access_token = login_response.json()["access_token"]
-    headers={
-        "Authorization": f"Bearer {access_token}"
-    }
+    headers = {"Authorization": f"Bearer {access_token}"}
     create_response = client.post(
         "/api/endpoints/",
-        json={
-            "name": "Original Hook"
-        },
+        json={"name": "Original Hook"},
         headers=headers,
     )
 
@@ -227,11 +194,7 @@ def test_update_endpoint_rejects_empty_payload(client):
 
     endpoint_id = create_response.json()["id"]
 
-    response = client.patch(
-        f"/api/endpoints/{endpoint_id}",
-        json={},
-        headers=headers
-    )
+    response = client.patch(f"/api/endpoints/{endpoint_id}", json={}, headers=headers)
 
     assert response.status_code == 422
 
@@ -254,14 +217,10 @@ def test_update_endpoint_rejects_short_name(client):
     )
 
     access_token = login_response.json()["access_token"]
-    headers={
-        "Authorization": f"Bearer {access_token}"
-    }
+    headers = {"Authorization": f"Bearer {access_token}"}
     create_response = client.post(
         "/api/endpoints/",
-        json={
-            "name": "Valid Hook"
-        },
+        json={"name": "Valid Hook"},
         headers=headers,
     )
 
@@ -274,7 +233,7 @@ def test_update_endpoint_rejects_short_name(client):
         json={
             "name": "A",
         },
-        headers=headers
+        headers=headers,
     )
 
     assert response.status_code == 422
@@ -298,14 +257,10 @@ def test_update_endpoint_rejects_long_name(client):
     )
 
     access_token = login_response.json()["access_token"]
-    headers={
-        "Authorization": f"Bearer {access_token}"
-    }
+    headers = {"Authorization": f"Bearer {access_token}"}
     create_response = client.post(
         "/api/endpoints/",
-        json={
-            "name": "Valid Hook"
-        },
+        json={"name": "Valid Hook"},
         headers=headers,
     )
 
@@ -318,7 +273,7 @@ def test_update_endpoint_rejects_long_name(client):
         json={
             "name": "A" * 101,
         },
-        headers=headers
+        headers=headers,
     )
 
     assert response.status_code == 422
@@ -342,14 +297,10 @@ def test_update_endpoint_rejects_whitespace_name(client):
     )
 
     access_token = login_response.json()["access_token"]
-    headers={
-        "Authorization": f"Bearer {access_token}"
-    }
+    headers = {"Authorization": f"Bearer {access_token}"}
     create_response = client.post(
         "/api/endpoints/",
-        json={
-            "name": "Valid Hook"
-        },
+        json={"name": "Valid Hook"},
         headers=headers,
     )
 
@@ -362,7 +313,7 @@ def test_update_endpoint_rejects_whitespace_name(client):
         json={
             "name": "       ",
         },
-        headers=headers
+        headers=headers,
     )
 
     assert response.status_code == 422
@@ -386,14 +337,10 @@ def test_update_endpoint_rejects_null_name(client):
     )
 
     access_token = login_response.json()["access_token"]
-    headers={
-        "Authorization": f"Bearer {access_token}"
-    }
+    headers = {"Authorization": f"Bearer {access_token}"}
     create_response = client.post(
         "/api/endpoints/",
-        json={
-            "name": "Valid Hook"
-        },
+        json={"name": "Valid Hook"},
         headers=headers,
     )
 
@@ -406,7 +353,7 @@ def test_update_endpoint_rejects_null_name(client):
         json={
             "name": None,
         },
-        headers=headers
+        headers=headers,
     )
 
     assert response.status_code == 422
@@ -430,14 +377,10 @@ def test_update_endpoint_rejects_null_is_active(client):
     )
 
     access_token = login_response.json()["access_token"]
-    headers={
-        "Authorization": f"Bearer {access_token}"
-    }
+    headers = {"Authorization": f"Bearer {access_token}"}
     create_response = client.post(
         "/api/endpoints/",
-        json={
-            "name": "Valid Hook"
-        },
+        json={"name": "Valid Hook"},
         headers=headers,
     )
 
@@ -450,32 +393,23 @@ def test_update_endpoint_rejects_null_is_active(client):
         json={
             "is_active": None,
         },
-        headers=headers
+        headers=headers,
     )
 
     assert response.status_code == 422
 
 
 def test_update_endpoint_requires_authentication(client):
-    response = client.patch(
-        "/api/endpoints/1",
-        json={
-            "name": "Updated Hook"
-        }
-    )
+    response = client.patch("/api/endpoints/1", json={"name": "Updated Hook"})
 
     assert response.status_code == 401
 
 
 def test_update_endpoint_rejects_invalid_token(client):
-    headers = {
-        "Authorization": "Bearer invalid.token.value"
-    }
+    headers = {"Authorization": "Bearer invalid.token.value"}
     response = client.patch(
         "/api/endpoints/1",
-        json={
-            "name": "Updated Hook"
-        },
+        json={"name": "Updated Hook"},
         headers=headers,
     )
 
@@ -500,15 +434,13 @@ def test_update_endpoint_returns_404_for_nonexistent_endpoint(client):
     )
 
     access_token = login_response.json()["access_token"]
-    headers={
-                "Authorization": f"Bearer {access_token}"
-            }
+    headers = {"Authorization": f"Bearer {access_token}"}
     response = client.patch(
-        f"/api/endpoints/99999",
+        "/api/endpoints/99999",
         json={
             "name": "Updated Hook",
         },
-        headers=headers
+        headers=headers,
     )
 
     assert response.status_code == 404
@@ -533,14 +465,10 @@ def test_update_endpoint_rejects_another_users_endpoint(client):
     )
 
     access_token = first_login_response.json()["access_token"]
-    first_headers={
-        "Authorization": f"Bearer {access_token}"
-    }
+    first_headers = {"Authorization": f"Bearer {access_token}"}
     create_response = client.post(
         "/api/endpoints/",
-        json={
-            "name": "First User Hook"
-        },
+        json={"name": "First User Hook"},
         headers=first_headers,
     )
     endpoint_id = create_response.json()["id"]
@@ -551,26 +479,24 @@ def test_update_endpoint_rejects_another_users_endpoint(client):
             "full_name": "Second user",
             "email": "Second@example.com",
             "password": "TestUser123",
-            },
-        )
+        },
+    )
     second_login_response = client.post(
         "/api/auth/login",
         json={
             "email": "second@example.com",
             "password": "TestUser123",
-            },
+        },
     )
     access_token_2 = second_login_response.json()["access_token"]
-    second_headers={
-        "Authorization": f"Bearer {access_token_2}"
-    }
+    second_headers = {"Authorization": f"Bearer {access_token_2}"}
 
     response = client.patch(
         f"/api/endpoints/{endpoint_id}",
         json={
             "name": "Hacked Hook",
         },
-        headers=second_headers
+        headers=second_headers,
     )
 
     assert response.status_code == 404

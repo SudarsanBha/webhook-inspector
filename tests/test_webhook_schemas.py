@@ -1,8 +1,10 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+
 from app.schemas.webhook import (
-    WebhookRequestResponse,
     WebhookRequestListResponse,
+    WebhookRequestResponse,
 )
+
 
 def test_webhook_request_response_schema():
     request_data = {
@@ -13,7 +15,7 @@ def test_webhook_request_response_schema():
         "query_params": {"source": "test"},
         "body": '{"message": "Hello"}',
         "source_ip": "127.0.0.1",
-        "received_at": datetime.now(timezone.utc),
+        "received_at": datetime.now(UTC),
     }
 
     result = WebhookRequestResponse(**request_data)
@@ -33,7 +35,7 @@ def test_webhook_request_list_response_schema():
         "query_params": {},
         "body": '{"message": "Hello"}',
         "source_ip": "127.0.0.1",
-        "received_at": datetime.now(timezone.utc),
+        "received_at": datetime.now(UTC),
     }
 
     request_item = WebhookRequestResponse(**request_data)
@@ -59,7 +61,7 @@ def test_webhook_request_response_parsed_json_body():
         "query_params": {},
         "body": '{"event": "payment.success", "amount": 100}',
         "source_ip": "127.0.0.1",
-        "received_at": datetime.now(timezone.utc),
+        "received_at": datetime.now(UTC),
     }
 
     result = WebhookRequestResponse(**request_data)
@@ -79,7 +81,7 @@ def test_webhook_request_response_parses_json_array():
         "query_params": {},
         "body": '[{"id": 1}, {"id": 2}]',
         "source_ip": "127.0.0.1",
-        "received_at": datetime.now(timezone.utc),
+        "received_at": datetime.now(UTC),
     }
 
     result = WebhookRequestResponse(**request_data)
@@ -99,7 +101,7 @@ def test_webhook_request_response_handles_invalid_json():
         "query_params": {},
         "body": "This is not valid JSON",
         "source_ip": "127.0.0.1",
-        "received_at": datetime.now(timezone.utc),
+        "received_at": datetime.now(UTC),
     }
 
     result = WebhookRequestResponse(**request_data)
@@ -117,7 +119,7 @@ def test_webhook_request_response_handles_empty_body():
         "query_params": {},
         "body": None,
         "source_ip": "127.0.0.1",
-        "received_at": datetime.now(timezone.utc),
+        "received_at": datetime.now(UTC),
     }
 
     result = WebhookRequestResponse(**request_data)

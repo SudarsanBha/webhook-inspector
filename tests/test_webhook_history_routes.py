@@ -1,10 +1,11 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
-from app.services.endpoint_service import create_endpoint
-from app.schemas.endpoint import EndpointCreate
-from app.services.webhook_service import create_webhook_request
 from app.models.user import User
 from app.models.webhook_request import WebhookRequest
+from app.schemas.endpoint import EndpointCreate
+from app.services.endpoint_service import create_endpoint
+from app.services.webhook_service import create_webhook_request
+
 
 def test_list_webhook_requests_success(client, db_session):
     client.post(
@@ -13,7 +14,7 @@ def test_list_webhook_requests_success(client, db_session):
             "full_name": "History User",
             "email": "history@example.com",
             "password": "test-user123",
-        }
+        },
     )
 
     login_response = client.post(
@@ -25,12 +26,9 @@ def test_list_webhook_requests_success(client, db_session):
     )
 
     access_token = login_response.json()["access_token"]
-    headers= {
-        "Authorization": f"Bearer {access_token}"
-    }
+    headers = {"Authorization": f"Bearer {access_token}"}
 
-    user = db_session.query(User).filter(
-        User.email == "history@example.com").first()
+    user = db_session.query(User).filter(User.email == "history@example.com").first()
 
     endpoint, webhook_token = create_endpoint(
         db=db_session,
@@ -49,10 +47,7 @@ def test_list_webhook_requests_success(client, db_session):
     )
     """
     webhook_response = client.post(
-        f"/api/webhooks/{webhook_token}",
-        json={
-            "message": "Hello"
-        }
+        f"/api/webhooks/{webhook_token}", json={"message": "Hello"}
     )
     assert webhook_response.status_code == 200
 
@@ -64,9 +59,7 @@ def test_list_webhook_requests_success(client, db_session):
     assert response.json()["total"] == 1
     assert len(response.json()["items"]) == 1
     assert response.json()["items"][0]["method"] == "POST"
-    assert response.json()["items"][0]["json_body"] == {
-        "message": "Hello"
-    }
+    assert response.json()["items"][0]["json_body"] == {"message": "Hello"}
 
 
 def test_list_webhook_requests_without_token(client):
@@ -83,7 +76,7 @@ def test_list_webhook_requests_wrong_user(client, db_session):
             "full_name": "first User",
             "email": "first@example.com",
             "password": "test-user123",
-        }
+        },
     )
 
     client.post(
@@ -92,7 +85,7 @@ def test_list_webhook_requests_wrong_user(client, db_session):
             "full_name": "second User",
             "email": "second@example.com",
             "password": "test-user123",
-        }
+        },
     )
 
     login_response = client.post(
@@ -104,12 +97,11 @@ def test_list_webhook_requests_wrong_user(client, db_session):
     )
 
     access_token = login_response.json()["access_token"]
-    headers= {
-        "Authorization": f"Bearer {access_token}"
-    }
+    headers = {"Authorization": f"Bearer {access_token}"}
 
-    first_user = db_session.query(User).filter(
-        User.email == "first@example.com").first()
+    first_user = (
+        db_session.query(User).filter(User.email == "first@example.com").first()
+    )
 
     endpoint, webhook_token = create_endpoint(
         db=db_session,
@@ -123,7 +115,7 @@ def test_list_webhook_requests_wrong_user(client, db_session):
             "message": "Private event",
         },
     )
-    assert webhook_response.status_code ==200
+    assert webhook_response.status_code == 200
 
     response = client.get(
         f"/api/webhooks/endpoints/{endpoint.id}/requests",
@@ -140,7 +132,7 @@ def test_list_webhook_requests_pagination(client, db_session):
             "full_name": "Pagination User",
             "email": "pagination@example.com",
             "password": "test-user123",
-        }
+        },
     )
 
     login_response = client.post(
@@ -152,12 +144,9 @@ def test_list_webhook_requests_pagination(client, db_session):
     )
 
     access_token = login_response.json()["access_token"]
-    headers= {
-        "Authorization": f"Bearer {access_token}"
-    }
+    headers = {"Authorization": f"Bearer {access_token}"}
 
-    user = db_session.query(User).filter(
-        User.email == "pagination@example.com").first()
+    user = db_session.query(User).filter(User.email == "pagination@example.com").first()
 
     endpoint, _ = create_endpoint(
         db=db_session,
@@ -195,7 +184,7 @@ def test_get_webhook_request_success(client, db_session):
             "full_name": "first User",
             "email": "first@example.com",
             "password": "test-user123",
-        }
+        },
     )
 
     login_response = client.post(
@@ -207,12 +196,9 @@ def test_get_webhook_request_success(client, db_session):
     )
 
     access_token = login_response.json()["access_token"]
-    headers= {
-        "Authorization": f"Bearer {access_token}"
-    }
+    headers = {"Authorization": f"Bearer {access_token}"}
 
-    user = db_session.query(User).filter(
-        User.email == "first@example.com").first()
+    user = db_session.query(User).filter(User.email == "first@example.com").first()
 
     endpoint, _ = create_endpoint(
         db=db_session,
@@ -255,7 +241,7 @@ def test_get_webhook_request_wrong_endpoint(client, db_session):
             "full_name": "first User",
             "email": "first@example.com",
             "password": "test-user123",
-        }
+        },
     )
 
     login_response = client.post(
@@ -267,12 +253,9 @@ def test_get_webhook_request_wrong_endpoint(client, db_session):
     )
 
     access_token = login_response.json()["access_token"]
-    headers= {
-        "Authorization": f"Bearer {access_token}"
-    }
+    headers = {"Authorization": f"Bearer {access_token}"}
 
-    user = db_session.query(User).filter(
-        User.email == "first@example.com").first()
+    user = db_session.query(User).filter(User.email == "first@example.com").first()
 
     endpoint_one, _ = create_endpoint(
         db=db_session,
@@ -310,7 +293,7 @@ def test_get_nonexistent_webhook_request(client, db_session):
             "full_name": "Missing User",
             "email": "missing@example.com",
             "password": "test-user123",
-        }
+        },
     )
 
     login_response = client.post(
@@ -322,12 +305,9 @@ def test_get_nonexistent_webhook_request(client, db_session):
     )
 
     access_token = login_response.json()["access_token"]
-    headers= {
-        "Authorization": f"Bearer {access_token}"
-    }
+    headers = {"Authorization": f"Bearer {access_token}"}
 
-    user = db_session.query(User).filter(
-        User.email == "missing@example.com").first()
+    user = db_session.query(User).filter(User.email == "missing@example.com").first()
 
     endpoint, _ = create_endpoint(
         db=db_session,
@@ -345,9 +325,7 @@ def test_get_nonexistent_webhook_request(client, db_session):
 
 
 def test_get_webhook_request_without_token(client):
-    response =client.get(
-        "/api/webhooks/endpoints/1/requests/1"
-    )
+    response = client.get("/api/webhooks/endpoints/1/requests/1")
 
     assert response.status_code == 401
 
@@ -359,7 +337,7 @@ def test_get_webhook_request_nonexistent_endpoitn(client, db_session):
             "full_name": "Missing Endpoint User",
             "email": "missing-endpoint@example.com",
             "password": "test-user123",
-        }
+        },
     )
 
     login_response = client.post(
@@ -371,12 +349,10 @@ def test_get_webhook_request_nonexistent_endpoitn(client, db_session):
     )
 
     access_token = login_response.json()["access_token"]
-    headers= {
-        "Authorization": f"Bearer {access_token}"
-    }
+    headers = {"Authorization": f"Bearer {access_token}"}
 
     response = client.get(
-        f"/api/webhooks/endpoints/99999/requests/1",
+        "/api/webhooks/endpoints/99999/requests/1",
         headers=headers,
     )
 
@@ -404,19 +380,19 @@ def test_list_webhook_requests_filter_by_method(client, db_session):
 
     token = login_response.json()["access_token"]
 
-    headers = {
-        "Authorization": f"Bearer {token}"
-    }
+    headers = {"Authorization": f"Bearer {token}"}
 
-    user = db_session.query(User).filter(
-        User.email == "method-filter@example.com",
-        ).first()
+    user = (
+        db_session.query(User)
+        .filter(
+            User.email == "method-filter@example.com",
+        )
+        .first()
+    )
 
     endpoint, _ = create_endpoint(
         db=db_session,
-        endpoint_data=EndpointCreate(
-            name= "Method Filter Hook"
-        ),
+        endpoint_data=EndpointCreate(name="Method Filter Hook"),
         user_id=user.id,
     )
 
@@ -437,7 +413,7 @@ def test_list_webhook_requests_filter_by_method(client, db_session):
     )
 
     assert response.status_code == 200
-    data=response.json()
+    data = response.json()
     assert data["total"] == 2
     assert len(data["items"]) == 2
     assert all(item["method"] == "POST" for item in data["items"])
@@ -463,23 +439,23 @@ def test_list_webhook_requests_filter_by_date_range(client, db_session):
 
     token = login_response.json()["access_token"]
 
-    headers = {
-        "Authorization": f"Bearer {token}"
-    }
+    headers = {"Authorization": f"Bearer {token}"}
 
-    user = db_session.query(User).filter(
-        User.email == "date-range-filter@example.com",
-        ).first()
+    user = (
+        db_session.query(User)
+        .filter(
+            User.email == "date-range-filter@example.com",
+        )
+        .first()
+    )
 
     endpoint, _ = create_endpoint(
         db=db_session,
-        endpoint_data=EndpointCreate(
-            name= "Date Filter Hook"
-        ),
+        endpoint_data=EndpointCreate(name="Date Filter Hook"),
         user_id=user.id,
     )
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     for i in range(3):
         create_webhook_request(
@@ -492,9 +468,14 @@ def test_list_webhook_requests_filter_by_date_range(client, db_session):
             source_ip="127.0.0.1",
         )
 
-    requests = db_session.query(WebhookRequest).filter(
+    requests = (
+        db_session.query(WebhookRequest)
+        .filter(
             WebhookRequest.endpoint_id == endpoint.id,
-        ).order_by(WebhookRequest.id).all()
+        )
+        .order_by(WebhookRequest.id)
+        .all()
+    )
 
     requests[0].received_at = now - timedelta(days=5)
     requests[1].received_at = now - timedelta(days=3)
@@ -515,7 +496,7 @@ def test_list_webhook_requests_filter_by_date_range(client, db_session):
     )
 
     assert response.status_code == 200
-    data=response.json()
+    data = response.json()
     assert data["total"] == 2
     assert len(data["items"]) == 2
 
@@ -540,19 +521,19 @@ def test_list_webhook_requests_search_by_body(client, db_session):
 
     token = login_response.json()["access_token"]
 
-    headers = {
-        "Authorization": f"Bearer {token}"
-    }
+    headers = {"Authorization": f"Bearer {token}"}
 
-    user = db_session.query(User).filter(
-        User.email == "body-search@example.com",
-        ).first()
+    user = (
+        db_session.query(User)
+        .filter(
+            User.email == "body-search@example.com",
+        )
+        .first()
+    )
 
     endpoint, _ = create_endpoint(
         db=db_session,
-        endpoint_data=EndpointCreate(
-            name= "Body Search Hook"
-        ),
+        endpoint_data=EndpointCreate(name="Body Search Hook"),
         user_id=user.id,
     )
 
@@ -580,13 +561,10 @@ def test_list_webhook_requests_search_by_body(client, db_session):
     )
 
     assert response.status_code == 200
-    data=response.json()
+    data = response.json()
     assert data["total"] == 2
     assert len(data["items"]) == 2
-    assert all(
-        "payment" in item["body"].lower()
-        for item in data["items"]
-    )
+    assert all("payment" in item["body"].lower() for item in data["items"])
 
 
 def test_list_webhook_requests_combined_filters(client, db_session):
@@ -609,23 +587,23 @@ def test_list_webhook_requests_combined_filters(client, db_session):
 
     token = login_response.json()["access_token"]
 
-    headers = {
-        "Authorization": f"Bearer {token}"
-    }
+    headers = {"Authorization": f"Bearer {token}"}
 
-    user = db_session.query(User).filter(
-        User.email == "combined@example.com",
-        ).first()
+    user = (
+        db_session.query(User)
+        .filter(
+            User.email == "combined@example.com",
+        )
+        .first()
+    )
 
     endpoint, _ = create_endpoint(
         db=db_session,
-        endpoint_data=EndpointCreate(
-            name= "Combined Filter Hook"
-        ),
+        endpoint_data=EndpointCreate(name="Combined Filter Hook"),
         user_id=user.id,
     )
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     test_data = [
         ("POST", "Payment successful", now - timedelta(days=1)),
@@ -660,7 +638,7 @@ def test_list_webhook_requests_combined_filters(client, db_session):
     )
 
     assert response.status_code == 200
-    data=response.json()
+    data = response.json()
     assert data["total"] == 1
     assert len(data["items"]) == 1
     assert data["items"][0]["method"] == "POST"
@@ -687,9 +665,7 @@ def test_list_webhook_requests_rejects_invalid_limit(client):
 
     token = login_response.json()["access_token"]
 
-    headers = {
-        "Authorization": f"Bearer {token}"
-    }
+    headers = {"Authorization": f"Bearer {token}"}
 
     response = client.get(
         "/api/webhooks/endpoints/1/requests?limit=101",
@@ -719,9 +695,7 @@ def test_list_webhook_requests_rejects_negative_offset(client):
 
     token = login_response.json()["access_token"]
 
-    headers = {
-        "Authorization": f"Bearer {token}"
-    }
+    headers = {"Authorization": f"Bearer {token}"}
 
     response = client.get(
         "/api/webhooks/endpoints/1/requests?offset=-1",
@@ -751,9 +725,7 @@ def test_list_webhook_requests_rejects_invalid_method(client):
 
     token = login_response.json()["access_token"]
 
-    headers = {
-        "Authorization": f"Bearer {token}"
-    }
+    headers = {"Authorization": f"Bearer {token}"}
 
     response = client.get(
         "/api/webhooks/endpoints/1/requests",
@@ -784,11 +756,9 @@ def test_list_webhook_requests_rejects_invalid_date_range(client):
 
     token = login_response.json()["access_token"]
 
-    headers = {
-        "Authorization": f"Bearer {token}"
-    }
+    headers = {"Authorization": f"Bearer {token}"}
 
-    start_date = datetime.now(timezone.utc)
+    start_date = datetime.now(UTC)
     end_date = start_date - timedelta(days=2)
 
     response = client.get(
@@ -810,7 +780,7 @@ def test_replay_webhook_request_success(client, db_session):
             "full_name": "Replay User",
             "email": "replay-user@example.com",
             "password": "test-hash",
-        }
+        },
     )
 
     login_response = client.post(
@@ -823,11 +793,11 @@ def test_replay_webhook_request_success(client, db_session):
 
     token = login_response.json()["access_token"]
 
-    headers = {
-        "Authorization": f"Bearer {token}"
-    }
+    headers = {"Authorization": f"Bearer {token}"}
 
-    user = db_session.query(User).filter(User.email == "replay-user@example.com").first()
+    user = (
+        db_session.query(User).filter(User.email == "replay-user@example.com").first()
+    )
 
     endpoint, _ = create_endpoint(
         db=db_session,
@@ -875,9 +845,7 @@ def test_replay_webhook_request_success(client, db_session):
 
 
 def test_replay_webhook_request_without_token(client):
-    response = client.post(
-        "/api/webhooks/endpoints/1/requests/1/replay"
-    )
+    response = client.post("/api/webhooks/endpoints/1/requests/1/replay")
 
     assert response.status_code == 401
 
@@ -889,7 +857,7 @@ def test_replay_webhook_request_wrong_user(db_session, client):
             "full_name": "Owner User",
             "email": "owner-user@example.com",
             "password": "test-hash",
-        }
+        },
     )
 
     client.post(
@@ -898,7 +866,7 @@ def test_replay_webhook_request_wrong_user(db_session, client):
             "full_name": "Second User",
             "email": "second-user@example.com",
             "password": "test-hash",
-        }
+        },
     )
 
     user = db_session.query(User).filter(User.email == "owner-user@example.com").first()
@@ -931,10 +899,7 @@ def test_replay_webhook_request_wrong_user(db_session, client):
 
     token = login_response.json()["access_token"]
 
-    headers = {
-        "Authorization": f"Bearer {token}"
-    }
-
+    headers = {"Authorization": f"Bearer {token}"}
 
     response = client.post(
         f"/api/webhooks/endpoints/{endpoint.id}/requests/{original_request.id}/replay",
@@ -946,7 +911,12 @@ def test_replay_webhook_request_wrong_user(db_session, client):
 
     # No duplicate request should have been created.
 
-    assert db_session.query(WebhookRequest).filter(WebhookRequest.endpoint_id == endpoint.id).count() == 1
+    assert (
+        db_session.query(WebhookRequest)
+        .filter(WebhookRequest.endpoint_id == endpoint.id)
+        .count()
+        == 1
+    )
 
 
 def test_replay_webhook_nonexistent_request(client, db_session):
@@ -956,7 +926,7 @@ def test_replay_webhook_nonexistent_request(client, db_session):
             "full_name": "Nonexistent request User",
             "email": "nonexistent-request-user@example.com",
             "password": "test-hash",
-        }
+        },
     )
 
     login_response = client.post(
@@ -969,11 +939,13 @@ def test_replay_webhook_nonexistent_request(client, db_session):
 
     token = login_response.json()["access_token"]
 
-    headers = {
-        "Authorization": f"Bearer {token}"
-    }
+    headers = {"Authorization": f"Bearer {token}"}
 
-    user = db_session.query(User).filter(User.email == "nonexistent-request-user@example.com").first()
+    user = (
+        db_session.query(User)
+        .filter(User.email == "nonexistent-request-user@example.com")
+        .first()
+    )
 
     endpoint, _ = create_endpoint(
         db=db_session,

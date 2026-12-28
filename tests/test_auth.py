@@ -1,25 +1,25 @@
 import base64
 
-from app.models.user import User
-from app.db.dependencies import get_db
-from app.core.security import verify_password
-
 # test expired jwt token
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from jose import jwt
-from app.core.config import settings
-from app.core.token import ALGORITHM, create_access_token
 from sqlalchemy.exc import IntegrityError
+
+from app.core.config import settings
+from app.core.security import verify_password
+from app.core.token import ALGORITHM, create_access_token
+from app.models.user import User
 from app.routers import auth as auth_router
 
+
 def test_register_user_success(client):
-    response=client.post(
+    response = client.post(
         "/api/auth/register",
         json={
             "full_name": "Test User",
-            "email":"newuser@example.com",
-            "password":"Testpass123",
+            "email": "newuser@example.com",
+            "password": "Testpass123",
         },
     )
 
@@ -57,14 +57,14 @@ def test_register_invalid_email(client):
             "full_name": "Test User",
             "email": "not-an-email",
             "password": "TestUser123",
-        }
+        },
     )
 
     assert response.status_code == 422
 
 
 def test_register_short_password(client):
-    response=client.post(
+    response = client.post(
         "/api/auth/register",
         json={
             "full_name": "Test User",
@@ -121,6 +121,7 @@ def test_login_wrong_password(client):
 
     assert response.status_code == 401
 
+
 def test_login_unknown_email(client):
     response = client.post(
         "/api/auth/login",
@@ -130,13 +131,11 @@ def test_login_unknown_email(client):
         },
     )
 
-    assert response.status_code ==401
+    assert response.status_code == 401
 
 
 def test_protected_route_without_token(client):
-    response = client.get(
-        "/api/protected"
-    )
+    response = client.get("/api/protected")
 
     assert response.status_code == 401
 
@@ -258,7 +257,7 @@ def test_login_inactive_user(client, db_session):
         },
     )
 
-    user=db_session.query(User).filter(User.email == "inactive@example.com").first()
+    user = db_session.query(User).filter(User.email == "inactive@example.com").first()
     user.is_active = False
     db_session.commit()
 
@@ -310,7 +309,7 @@ def test_inactive_user_cannot_access_protected_route(client, db_session):
 
 
 def test_protected_route_with_invalid_token(client):
-    response= client.get(
+    response = client.get(
         "/api/protected",
         headers={
             "Authorization": "Bearer invalid.token.value",
@@ -327,24 +326,19 @@ def test_protected_route_with_tampered_token(client):
 
     modified_payload = b'{"sub": "999", "type": "access"}'
 
-    parts[1] = (
-        base64.urlsafe_b64encode(modified_payload).rstrip(b"=").decode()
-    )
+    parts[1] = base64.urlsafe_b64encode(modified_payload).rstrip(b"=").decode()
 
     tampered_token = ".".join(parts)
 
     response = client.get(
-        "/api/protected",
-        headers = {
-            "Authorization": f"Bearer {tampered_token}"
-        }
+        "/api/protected", headers={"Authorization": f"Bearer {tampered_token}"}
     )
 
     assert response.status_code == 401
 
 
 def test_protected_route_with_expired_token(client):
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     expired_payload = {
         "sub": "1",
@@ -361,7 +355,7 @@ def test_protected_route_with_expired_token(client):
 
     response = client.get(
         "/api/protected",
-        headers = {
+        headers={
             "Authorization": f"Bearer {expired_token}",
         },
     )
@@ -370,7 +364,7 @@ def test_protected_route_with_expired_token(client):
 
 
 def test_protected_route_with_wrong_token_type(client):
-    now=datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     payload = {
         "sub": "1",
@@ -396,7 +390,7 @@ def test_protected_route_with_wrong_token_type(client):
 
 
 def test_protected_route_with_missing_subject(client):
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     payload = {
         "iat": now,
@@ -412,16 +406,14 @@ def test_protected_route_with_missing_subject(client):
 
     response = client.get(
         "/api/protected",
-        headers={
-            "Authorization": f"Bearer {token}"
-        },
+        headers={"Authorization": f"Bearer {token}"},
     )
 
     assert response.status_code == 401
 
 
 def test_protected_route_with_missing_expiration(client):
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     payload = {
         "sub": "1",
@@ -446,7 +438,7 @@ def test_protected_route_with_missing_expiration(client):
 
 
 def test_protected_route_with_missing_iat(client):
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     payload = {
         "sub": "1",
@@ -471,7 +463,7 @@ def test_protected_route_with_missing_iat(client):
 
 
 def test_protected_route_with_worng_algorithm(client):
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     payload = {
         "sub": "1",
@@ -497,7 +489,7 @@ def test_protected_route_with_worng_algorithm(client):
 
 
 def test_protected_route_with_non_numeric_subject(client):
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     payload = {
         "sub": "not-a-user-id",
@@ -523,7 +515,7 @@ def test_protected_route_with_non_numeric_subject(client):
 
 
 def test_protected_route_with_nonexistent_user(client):
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     payload = {
         "sub": "99999",
@@ -540,21 +532,14 @@ def test_protected_route_with_nonexistent_user(client):
 
     response = client.get(
         "/api/protected",
-        headers={
-            "Authorization": f"Bearer {token}"
-        },
+        headers={"Authorization": f"Bearer {token}"},
     )
 
     assert response.status_code == 401
 
 
 def test_protected_route_with_empty_bearer_token(client):
-    response = client.get(
-        "/api/protected",
-        headers={
-            "Authorization": "Bearer"
-        }
-    )
+    response = client.get("/api/protected", headers={"Authorization": "Bearer"})
 
     assert response.status_code == 401
 
@@ -720,9 +705,7 @@ def test_register_password_is_hashed(client, db_session):
 
     assert response.status_code == 201
 
-    user = (
-        db_session.query(User).filter(User.email == "hashtest@example.com").first()
-    )
+    user = db_session.query(User).filter(User.email == "hashtest@example.com").first()
 
     assert user is not None
     assert user.hashed_password != password
@@ -737,7 +720,7 @@ def test_same_password_produces_different_hashed(client, db_session):
         json={
             "full_name": "First User",
             "email": "first@example.com",
-            "password": "Password123",
+            "password": password,
         },
     )
 
@@ -746,16 +729,20 @@ def test_same_password_produces_different_hashed(client, db_session):
         json={
             "full_name": "Second User",
             "email": "second@example.com",
-            "password": "Password123",
+            "password": password,
         },
     )
 
     assert first_response.status_code == 201
     assert second_response.status_code == 201
 
-    first_user = db_session.query(User).filter(User.email == "first@example.com").first()
+    first_user = (
+        db_session.query(User).filter(User.email == "first@example.com").first()
+    )
 
-    second_user = db_session.query(User).filter(User.email == "second@example.com").first()
+    second_user = (
+        db_session.query(User).filter(User.email == "second@example.com").first()
+    )
 
     assert first_user.hashed_password != second_user.hashed_password
 
@@ -768,7 +755,7 @@ def test_register_duplicate_email_with_different_case(client):
         json={
             "full_name": "First User",
             "email": "duplicate@example.com",
-            "password": "Password123",
+            "password": password,
         },
     )
 
@@ -777,7 +764,7 @@ def test_register_duplicate_email_with_different_case(client):
         json={
             "full_name": "Second User",
             "email": "DUPLICATE@EXAMPLE.COM",
-            "password": "Password123",
+            "password": password,
         },
     )
 
@@ -799,10 +786,7 @@ def test_me_never_exposes_hashed_password(client):
 
     login = client.post(
         "/api/auth/login",
-        json={
-            "email": "privacy@example.com",
-            "password": "Password123"
-        },
+        json={"email": "privacy@example.com", "password": "Password123"},
     )
 
     assert login.status_code == 200
@@ -811,9 +795,7 @@ def test_me_never_exposes_hashed_password(client):
 
     response = client.get(
         "/api/auth/me",
-        headers={
-            "Authorization": f"Bearer {token}"
-        },
+        headers={"Authorization": f"Bearer {token}"},
     )
 
     assert response.status_code == 200
@@ -823,10 +805,7 @@ def test_me_never_exposes_hashed_password(client):
 
 def test_me_with_invalid_token(client):
     response = client.get(
-        "/api/auth/me",
-        headers={
-            "Authorization": "Bearer invalid.token.value"
-        }
+        "/api/auth/me", headers={"Authorization": "Bearer invalid.token.value"}
     )
 
     assert response.status_code == 401
@@ -863,9 +842,7 @@ def test_me_with_inactive_user(client, db_session):
 
     response = client.get(
         "/api/auth/me",
-        headers={
-            "Authorization": f"Bearer {token}"
-        },
+        headers={"Authorization": f"Bearer {token}"},
     )
 
     assert response.status_code == 403
@@ -873,7 +850,7 @@ def test_me_with_inactive_user(client, db_session):
 
 
 def test_protected_route_with_empty_subject(client):
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     payload = {
         "sub": "",
@@ -900,11 +877,7 @@ def test_protected_route_with_empty_subject(client):
 
 def test_register_handles_database_integrity_error(client, monkeypatch):
     def raise_integrity_error(db, user_data):
-        raise IntegrityError(
-            "INSERT INTO users",
-            {},
-            Exception("Duplicate email")
-        )
+        raise IntegrityError("INSERT INTO users", {}, Exception("Duplicate email"))
 
     monkeypatch.setattr(
         auth_router,
@@ -917,8 +890,8 @@ def test_register_handles_database_integrity_error(client, monkeypatch):
         json={
             "full_name": "Integrity user",
             "email": "integrity@example.com",
-            "password": "TestPass123"
-        }
+            "password": "TestPass123",
+        },
     )
 
     assert response.status_code == 409
@@ -926,7 +899,7 @@ def test_register_handles_database_integrity_error(client, monkeypatch):
 
 
 def test_protected_route_with_none_subject(client):
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     payload = {
         "sub": "None",
@@ -952,7 +925,7 @@ def test_protected_route_with_none_subject(client):
 
 
 def test_protected_route_with_null_subject(client):
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     payload = {
         "sub": None,
@@ -978,7 +951,7 @@ def test_protected_route_with_null_subject(client):
 
 
 def test_protected_route_with_future_iat(client):
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     payload = {
         "sub": "1",
@@ -995,15 +968,13 @@ def test_protected_route_with_future_iat(client):
 
     response = client.get(
         "/api/protected",
-        headers={
-            "Authorization": f"Bearer {token}"
-        },
+        headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 401
 
 
 def test_protected_route_with_wrong_secret_key(client):
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     payload = {
         "sub": "1",
@@ -1020,9 +991,7 @@ def test_protected_route_with_wrong_secret_key(client):
 
     response = client.get(
         "/api/protected",
-        headers={
-            "Authorization": f"Bearer {token}"
-        },
+        headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 401
 
@@ -1030,8 +999,6 @@ def test_protected_route_with_wrong_secret_key(client):
 def test_protected_route_with_malformed_bearer_header(client):
     response = client.get(
         "/api/protected",
-        headers={
-            "Authorization": "Bearer invalid-token"
-        },
+        headers={"Authorization": "Bearer invalid-token"},
     )
     assert response.status_code == 401

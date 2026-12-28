@@ -1,9 +1,11 @@
-from datetime import datetime, timedelta, timezone
-from app.models.endpoint import WebhookEndpoint
-from app.core.webhook_security import hash_webhook_token
-from app.models.user import User
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy.exc import IntegrityError
+
+from app.core.webhook_security import hash_webhook_token
+from app.models.endpoint import WebhookEndpoint
+from app.models.user import User
+
 
 def test_create_endpoint_success(client, db_session):
     # Register a user
@@ -34,9 +36,7 @@ def test_create_endpoint_success(client, db_session):
         "/api/endpoints/",
         json={
             "name": "Stripe Webhook",
-            "expires_at": (
-                datetime.now(timezone.utc) + timedelta(days=7)
-            ).isoformat(),
+            "expires_at": (datetime.now(UTC) + timedelta(days=7)).isoformat(),
         },
         headers={
             "Authorization": f"Bearer {access_token}",
@@ -55,12 +55,14 @@ def test_create_endpoint_success(client, db_session):
     assert "token_hash" not in data
 
     # Verify that the database stores only the token data
-    endpoint = db_session.query(WebhookEndpoint).filter(WebhookEndpoint.name == "Stripe Webhook").first()
+    endpoint = (
+        db_session.query(WebhookEndpoint)
+        .filter(WebhookEndpoint.name == "Stripe Webhook")
+        .first()
+    )
 
     assert endpoint is not None
-    assert endpoint.token_hash == hash_webhook_token(
-        data["webhook_token"]
-    )
+    assert endpoint.token_hash == hash_webhook_token(data["webhook_token"])
     assert endpoint.token_hash != data["webhook_token"]
 
 
@@ -107,12 +109,12 @@ def test_create_endpoint_with_whitespace_name(client):
         },
     )
 
-    login_response= client.post(
+    login_response = client.post(
         "/api/auth/login",
         json={
             "email": "whitespace@example.com",
             "password": "TestPass123",
-        }
+        },
     )
 
     access_token = login_response.json()["access_token"]
@@ -122,9 +124,7 @@ def test_create_endpoint_with_whitespace_name(client):
         json={
             "name": "    ",
         },
-        headers={
-            "Authorization": f"Bearer {access_token}"
-        }
+        headers={"Authorization": f"Bearer {access_token}"},
     )
     assert response.status_code == 422
 
@@ -136,7 +136,7 @@ def test_webhook_tokens_are_unique(client):
             "full_name": "Token Test User",
             "email": "tokentest@example.com",
             "password": "TestPass123",
-        }
+        },
     )
 
     login_response = client.post(
@@ -148,23 +148,17 @@ def test_webhook_tokens_are_unique(client):
     )
 
     access_token = login_response.json()["access_token"]
-    headers = {
-        "Authorization": f"Bearer {access_token}"
-    }
+    headers = {"Authorization": f"Bearer {access_token}"}
 
     first_response = client.post(
         "/api/endpoints/",
-        json={
-            "name": "First Webhook"
-        },
+        json={"name": "First Webhook"},
         headers=headers,
     )
 
     second_response = client.post(
         "/api/endpoints/",
-        json={
-            "name": "Second Webhook"
-        },
+        json={"name": "Second Webhook"},
         headers=headers,
     )
 
@@ -188,8 +182,8 @@ def test_endpoint_stores_token_hash_not_plaintext(client, db_session):
     )
 
     login_response = client.post(
-            "/api/auth/login",
-            json={
+        "/api/auth/login",
+        json={
             "email": "hash-test@example.com",
             "password": "TestPass123",
         },
@@ -202,16 +196,18 @@ def test_endpoint_stores_token_hash_not_plaintext(client, db_session):
         json={
             "name": "Hash test webhook",
         },
-        headers={
-            "Authorization": f"Bearer {access_token}"
-        },
+        headers={"Authorization": f"Bearer {access_token}"},
     )
     assert response.status_code == 201
 
     webhook_token = response.json()["webhook_token"]
 
     # Retrive the endpoint from the database
-    endpoint = db_session.query(WebhookEndpoint).filter(WebhookEndpoint.name == "Hash test webhook").first()
+    endpoint = (
+        db_session.query(WebhookEndpoint)
+        .filter(WebhookEndpoint.name == "Hash test webhook")
+        .first()
+    )
 
     assert endpoint is not None
     assert endpoint.token_hash == hash_webhook_token(webhook_token)
@@ -250,19 +246,19 @@ def test_endpoint_belongs_to_authenticated_user(client, db_session):
 
     response = client.post(
         "/api/endpoints/",
-        json={
-            "name": "Owner Webhook"
-        },
-        headers={
-            "Authorization": f"Bearer {access_token}"
-        },
+        json={"name": "Owner Webhook"},
+        headers={"Authorization": f"Bearer {access_token}"},
     )
     assert response.status_code == 201
 
     owner = db_session.query(User).filter(User.email == "owner@example.com").first()
     other_user = db_session.query(User).filter(User.email == "user@example.com").first()
 
-    endpoint = db_session.query(WebhookEndpoint).filter(WebhookEndpoint.name == "Owner Webhook").first()
+    endpoint = (
+        db_session.query(WebhookEndpoint)
+        .filter(WebhookEndpoint.name == "Owner Webhook")
+        .first()
+    )
 
     assert owner is not None
     assert other_user is not None
@@ -279,7 +275,7 @@ def test_endpoint_response_does_not_expose_token_hash(client):
             "full_name": "response test user",
             "email": "response@example.com",
             "password": "TestUser123",
-        }
+        },
     )
 
     login_response = client.post(
@@ -294,12 +290,8 @@ def test_endpoint_response_does_not_expose_token_hash(client):
 
     response = client.post(
         "/api/endpoints/",
-        json={
-            "name": "Response test webhook"
-        },
-        headers={
-            "Authorization": f"Bearer {access_token}"
-        },
+        json={"name": "Response test webhook"},
+        headers={"Authorization": f"Bearer {access_token}"},
     )
 
     assert response.status_code == 201
@@ -318,7 +310,7 @@ def test_create_endpoint_handles_integrity_error(client, monkeypatch):
             "full_name": "integrity test user",
             "email": "integrity@example.com",
             "password": "TestUser123",
-        }
+        },
     )
     login_response = client.post(
         "/api/auth/login",
@@ -336,21 +328,16 @@ def test_create_endpoint_handles_integrity_error(client, monkeypatch):
             {},
             Exception("Simulated database Error"),
         )
+
     monkeypatch.setattr(
         "app.routers.endpoints.create_endpoint",
         raise_integrity_error,
     )
     response = client.post(
         "/api/endpoints/",
-        json={
-            "name": "Integrity test webhook"
-        },
-        headers={
-            "Authorization": f"Bearer {access_token}"
-        },
+        json={"name": "Integrity test webhook"},
+        headers={"Authorization": f"Bearer {access_token}"},
     )
 
-    assert response.status_code ==500
-    assert response.json()["detail"] == (
-        "Could not create webhook endpoint."
-    )
+    assert response.status_code == 500
+    assert response.json()["detail"] == ("Could not create webhook endpoint.")

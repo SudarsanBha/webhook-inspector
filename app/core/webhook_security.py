@@ -1,6 +1,7 @@
-import secrets
 import hashlib
 import hmac
+import secrets
+
 
 def generate_webhook_token() -> str:
     random_token = secrets.token_urlsafe(32)
@@ -9,9 +10,7 @@ def generate_webhook_token() -> str:
 
 
 def hash_webhook_token(token: str) -> str:
-    return hashlib.sha256(
-        token.encode("utf-8")
-    ).hexdigest()
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
 def verify_webhook_token(token: str, stored_hash: str) -> bool:

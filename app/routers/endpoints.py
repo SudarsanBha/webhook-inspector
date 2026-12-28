@@ -7,23 +7,24 @@ from app.db.dependencies import get_db
 from app.models.user import User
 from app.schemas.endpoint import (
     EndpointCreate,
-    EndpointResponse,
     EndpointDetailResponse,
     EndpointListResponse,
+    EndpointResponse,
     EndpointUpdate,
 )
 from app.services.endpoint_service import (
     create_endpoint,
-    get_user_endpoints,
-    get_user_endpoint_by_id,
-    update_user_endpoint,
     delete_user_endpoint,
+    get_user_endpoint_by_id,
+    get_user_endpoints,
+    update_user_endpoint,
 )
 
 router = APIRouter(
     prefix="/api/endpoints",
     tags=["Webhook Endpoints"],
 )
+
 
 @router.post(
     "/",
@@ -130,8 +131,7 @@ def update_webhook_endpoint(
     )
     if endpoint is None:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Webhook endpoint not found."
+            status_code=status.HTTP_404_NOT_FOUND, detail="Webhook endpoint not found."
         )
     return endpoint
 
@@ -152,7 +152,5 @@ def delete_webhook_endpoint(
     )
     if not deleted:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Webhook endpoint not found."
+            status_code=status.HTTP_404_NOT_FOUND, detail="Webhook endpoint not found."
         )
-    return None

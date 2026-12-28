@@ -1,17 +1,19 @@
 from datetime import datetime
-from sqlalchemy import select, func
+
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
+
 from app.models.webhook_request import WebhookRequest
-from app.models.endpoint import WebhookEndpoint
+
 
 def create_webhook_request(
-        db: Session,
-        endpoint_id: int,
-        method: str,
-        headers: dict,
-        query_params: dict,
-        body: str | None,
-        source_ip: str |None,
+    db: Session,
+    endpoint_id: int,
+    method: str,
+    headers: dict,
+    query_params: dict,
+    body: str | None,
+    source_ip: str | None,
 ) -> WebhookRequest:
     webhook_request = WebhookRequest(
         endpoint_id=endpoint_id,
@@ -58,12 +60,16 @@ def get_endpoint_requests(
         query = query.where(WebhookRequest.body.ilike(f"%{search}%"))
 
     total = db.scalar(select(func.count()).select_from(query.subquery()))
-        #(WebhookRequest).where(WebhookRequest.endpoint_id == endpoint_id))
+    # (WebhookRequest).where(WebhookRequest.endpoint_id == endpoint_id))
 
-    query = query.order_by(
-        WebhookRequest.received_at.desc(),
-        WebhookRequest.id.desc(),
-        ).limit(limit).offset(offset)
+    query = (
+        query.order_by(
+            WebhookRequest.received_at.desc(),
+            WebhookRequest.id.desc(),
+        )
+        .limit(limit)
+        .offset(offset)
+    )
 
     requests = db.scalars(query).all()
 
@@ -95,4 +101,4 @@ def replay_webhook_request(
         query_params=original_request.query_params,
         body=original_request.body,
         source_ip=original_request.source_ip,
-)
+    )

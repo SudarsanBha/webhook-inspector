@@ -1,5 +1,6 @@
-from fastapi import FastAPI, Depends
 from contextlib import asynccontextmanager
+
+from fastapi import Depends, FastAPI
 
 from app.core.config import settings
 from app.core.dependencies import get_current_user
@@ -8,6 +9,7 @@ from app.models.user import User
 from app.routers.auth import router as auth_router
 from app.routers.endpoints import router as endpoints_router
 from app.routers.webhook import router as webhooks_router
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -29,6 +31,7 @@ app = FastAPI(
 app.include_router(auth_router)
 app.include_router(endpoints_router)
 app.include_router(webhooks_router)
+
 
 @app.get(
     "/api/health",

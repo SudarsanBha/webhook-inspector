@@ -1,9 +1,10 @@
-import pytest
 from unittest.mock import patch
 
+import pytest
+
 from app.models.user import User
-from app.schemas.endpoint import EndpointCreate
 from app.models.webhook_request import WebhookRequest
+from app.schemas.endpoint import EndpointCreate
 from app.services.endpoint_service import create_endpoint
 from app.services.webhook_service import (
     create_webhook_request,
@@ -11,6 +12,7 @@ from app.services.webhook_service import (
     get_webhook_request_by_id,
     replay_webhook_request,
 )
+
 
 def test_create_webhook_request_success(db_session):
     user = User(
@@ -70,13 +72,13 @@ def test_create_webhook_request_supports_different_methods(db_session):
     endpoint, _ = create_endpoint(
         db=db_session,
         endpoint_data=EndpointCreate(
-            name= "HTTP methods hook",
+            name="HTTP methods hook",
         ),
         user_id=user.id,
     )
 
     for method in ["GET", "POST", "PATCH", "DELETE"]:
-        webhook_request=create_webhook_request(
+        webhook_request = create_webhook_request(
             db=db_session,
             endpoint_id=endpoint.id,
             method=method,
@@ -103,31 +105,35 @@ def test_create_webhook_request_rolls_back_on_commit_failures(db_session):
     endpoint, _ = create_endpoint(
         db=db_session,
         endpoint_data=EndpointCreate(
-            name= "Rollback Test Hook",
+            name="Rollback Test Hook",
         ),
         user_id=user.id,
     )
 
-    with patch.object(
-        db_session,
-        "commit",
-        side_effect=Exception("Database commit failed"),
+    with (
+        patch.object(
+            db_session,
+            "commit",
+            side_effect=Exception("Database commit failed"),
+        ),
+        pytest.raises(Exception, match="Database commit failed"),
     ):
-        with pytest.raises(Exception, match="Database commit failed"):
-            create_webhook_request(
-                db=db_session,
-                endpoint_id=endpoint.id,
-                method="POST",
-                headers={},
-                query_params={},
-                body=None,
-                source_ip=None,
-            )
+        create_webhook_request(
+            db=db_session,
+            endpoint_id=endpoint.id,
+            method="POST",
+            headers={},
+            query_params={},
+            body=None,
+            source_ip=None,
+        )
 
     assert db_session.is_active is True
-    saved_request = db_session.query(WebhookRequest).filter(
-        WebhookRequest.endpoint_id == endpoint.id
-        ).first()
+    saved_request = (
+        db_session.query(WebhookRequest)
+        .filter(WebhookRequest.endpoint_id == endpoint.id)
+        .first()
+    )
     assert saved_request is None
 
 

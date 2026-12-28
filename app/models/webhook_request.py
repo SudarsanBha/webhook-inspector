@@ -1,12 +1,13 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
-from sqlalchemy import DateTime, ForeignKey, Integer, JSON, String, Text
+from sqlalchemy import JSON, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
 
+
 class WebhookRequest(Base):
-    __tablename__="webhook_requests"
+    __tablename__ = "webhook_requests"
 
     id: Mapped[int] = mapped_column(
         Integer,
@@ -47,12 +48,9 @@ class WebhookRequest(Base):
 
     received_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
-        default=lambda:datetime.now(timezone.utc),
+        default=lambda: datetime.now(UTC),
         nullable=False,
         index=True,
     )
 
-    endpoint = relationship(
-        "WebhookEndpoint",
-        back_populates="requests"
-    )
+    endpoint = relationship("WebhookEndpoint", back_populates="requests")

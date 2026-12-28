@@ -1,21 +1,16 @@
 import pytest
-import asyncio
-
-from redis.asyncio import Redis
 from fastapi.testclient import TestClient
+from redis.asyncio import Redis
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.main import app
 from app.core.config import settings
 from app.db.base import Base
 from app.db.dependencies import get_db
+from app.main import app
 
 # Register all models.
-from app.models.user import User
-from app.models.endpoint import WebhookEndpoint
-from app.models.webhook_request import WebhookRequest
 
 
 @pytest.fixture
@@ -70,7 +65,5 @@ async def redis_client():
 
 @pytest.fixture(autouse=True)
 async def clean_rate_limit(redis_client, anyio_backend):
-    async for key in redis_client.scan_iter(
-        match = "webhook:rate_limit:*"
-    ):
+    async for key in redis_client.scan_iter(match="webhook:rate_limit:*"):
         await redis_client.delete(key)

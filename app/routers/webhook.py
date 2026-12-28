@@ -1,14 +1,29 @@
 from datetime import datetime
 
-from fastapi import APIRouter, Request, Depends, HTTPException, Query
-from sqlalchemy.orm import Session
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from redis.asyncio import Redis
 from redis.exceptions import RedisError
+from sqlalchemy.orm import Session
 
+from app.core.dependencies import (
+    get_current_user,
+    get_redis,
+)
 from app.db.dependencies import get_db
+from app.models.user import User
+from app.schemas.webhook import (
+    WebhookRequestListResponse,
+    WebhookRequestResponse,
+)
 from app.services.endpoint_service import (
     get_active_endpoint_by_token,
     get_user_endpoint_by_id,
+)
+from app.services.rate_limit_service import check_rate_limit
+from app.services.redaction_service import (
+    redact_headers,
+    redact_query_params,
+    redact_request_body,
 )
 from app.services.webhook_service import (
     create_webhook_request,
@@ -16,29 +31,15 @@ from app.services.webhook_service import (
     get_webhook_request_by_id,
     replay_webhook_request,
 )
-from app.services.redaction_service import (
-    redact_headers,
-    redact_query_params,
-    redact_request_body,
-)
-from app.schemas.webhook import (
-    WebhookRequestResponse,
-    WebhookRequestListResponse,
-)
-from app.core.dependencies import (
-    get_current_user,
-    get_redis,
-)
-from app.models.user import User
-from app.services.rate_limit_service import check_rate_limit
 
 ALLOWED_METHODS = ["GET", "POST", "PATCH", "PUT", "DELETE"]
-MAX_WEBHOOK_BODY_SIZE = 1024 * 1024 #1MB
+MAX_WEBHOOK_BODY_SIZE = 1024 * 1024  # 1MB
 
 router = APIRouter(
     prefix="/api/webhooks",
     tags=["Webhooks"],
 )
+
 
 @router.api_route(
     "/{webhook_token}",
@@ -57,8 +58,7 @@ async def receive_webhook(
 
     if endpoint is None:
         raise HTTPException(
-            status_code=404,
-            detail="Webhook endpoint not found or inactive."
+            status_code=404, detail="Webhook endpoint not found or inactive."
         )
     # Check rate limit
     try:
@@ -68,8 +68,7 @@ async def receive_webhook(
         )
     except RedisError:
         raise HTTPException(
-            status_code=503,
-            detail="Webhook service temporarily unavailable."
+            status_code=503, detail="Webhook service temporarily unavailable."
         )
 
     if not allowed:
@@ -113,11 +112,7 @@ async def receive_webhook(
     query_params = redact_query_params(dict(request.query_params))
 
     # Get Source IP
-    source_ip = (
-        request.client.host
-        if request.client
-        else None
-    )
+    source_ip = request.client.host if request.client else None
 
     # Save webhook request
     webhook_request = create_webhook_request(
@@ -157,7 +152,7 @@ def list_webhook_requests(
     if start_date and end_date and start_date > end_date:
         raise HTTPException(
             status_code=422,
-            detail="start_date must be earlier than or equal to end_date."
+            detail="start_date must be earlier than or equal to end_date.",
         )
 
     endpoint = get_user_endpoint_by_id(
@@ -220,10 +215,7 @@ def get_webhook_request(
     )
 
     if webhook_request is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Webhook request not found."
-        )
+        raise HTTPException(status_code=404, detail="Webhook request not found.")
 
     return webhook_request
 

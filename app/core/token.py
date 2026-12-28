@@ -1,28 +1,20 @@
-from datetime import datetime, timedelta, timezone
-from jose import jwt, JWTError
+from datetime import UTC, datetime, timedelta
+
+from jose import JWTError, jwt
+
 from app.core.config import settings
 
-ALGORITHM = 'HS256'
+ALGORITHM = "HS256"
+
 
 def create_access_token(subject: str) -> str:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
-    expires_at = now + timedelta(
-        minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES
-    )
+    expires_at = now + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
 
-    payload = {
-        "sub": subject,
-        "iat": now,
-        "exp": expires_at,
-        "type": "access"
-    }
+    payload = {"sub": subject, "iat": now, "exp": expires_at, "type": "access"}
 
-    return jwt.encode(
-        payload,
-        settings.SECRET_KEY,
-        algorithm=ALGORITHM
-    )
+    return jwt.encode(payload, settings.SECRET_KEY, algorithm=ALGORITHM)
 
 
 def decode_access_token(token: str) -> dict | None:
@@ -35,7 +27,7 @@ def decode_access_token(token: str) -> dict | None:
                 "require_sub": True,
                 "require_iat": True,
                 "require_exp": True,
-            }
+            },
         )
 
         if payload.get("type") != "access":

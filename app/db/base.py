@@ -1,7 +1,9 @@
 from sqlalchemy.orm import DeclarativeBase
 
+
 class Base(DeclarativeBase):
     pass
+
 
 """
 # Import models so SQLALCHEMY registers their tables in Base.metadata

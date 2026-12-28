@@ -1,5 +1,7 @@
-from pydantic import BaseModel, Field, field_validator, model_validator
 from datetime import datetime
+
+from pydantic import BaseModel, Field, field_validator, model_validator
+
 
 class EndpointCreate(BaseModel):
     name: str = Field(
@@ -14,9 +16,7 @@ class EndpointCreate(BaseModel):
         value = value.strip()
 
         if len(value) < 2:
-            raise ValueError(
-                "Endpoint name must contain at least 2 characters."
-            )
+            raise ValueError("Endpoint name must contain at least 2 characters.")
 
         return value
 
@@ -27,15 +27,12 @@ class EndpointCreate(BaseModel):
             return value
 
         if value.tzinfo is None or value.utcoffset() is None:
-            raise ValueError(
-                "Expiration date must include timezone information."
-            )
+            raise ValueError("Expiration date must include timezone information.")
 
         if value <= datetime.now(value.tzinfo):
-            raise ValueError(
-                "Expiration date must be in the future."
-            )
+            raise ValueError("Expiration date must be in the future.")
         return value
+
 
 class EndpointResponse(BaseModel):
     id: int
@@ -47,9 +44,7 @@ class EndpointResponse(BaseModel):
 
 
 class EndpointListItem(BaseModel):
-    model_config = {
-        "from_attributes": True
-    }
+    model_config = {"from_attributes": True}
     id: int
     name: str
     is_active: bool
@@ -58,9 +53,7 @@ class EndpointListItem(BaseModel):
 
 
 class EndpointDetailResponse(BaseModel):
-    model_config = {
-        "from_attributes": True
-    }
+    model_config = {"from_attributes": True}
     id: int
     name: str
     is_active: bool
@@ -87,26 +80,18 @@ class EndpointUpdate(BaseModel):
     @classmethod
     def validate_name(cls, value):
         if value is None:
-            raise ValueError(
-                "Endpoint name cannot be null."
-            )
+            raise ValueError("Endpoint name cannot be null.")
 
         value = value.strip()
         if len(value) < 2:
-            raise ValueError(
-                "Endpoint name must contain at least 2 characters."
-            )
+            raise ValueError("Endpoint name must contain at least 2 characters.")
         return value
 
     @model_validator(mode="after")
     def validate_update(self):
         if not self.model_fields_set:
-            raise ValueError(
-                "At least one field must be provided."
-            )
+            raise ValueError("At least one field must be provided.")
 
         if "is_active" in self.model_fields_set and self.is_active is None:
-            raise ValueError(
-                "is_active cannot be null."
-            )
+            raise ValueError("is_active cannot be null.")
         return self

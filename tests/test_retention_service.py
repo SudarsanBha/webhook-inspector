@@ -1,14 +1,15 @@
-from datetime import timezone, datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
-import app.services.retention_service as retention_service
 from app.models.user import User
 from app.schemas.endpoint import EndpointCreate
+from app.services import retention_service
 from app.services.endpoint_service import create_endpoint
-from app.services.webhook_service import create_webhook_request
 from app.services.retention_service import (
-    delete_old_webhook_requests,
     delete_expired_endpoints,
+    delete_old_webhook_requests,
 )
+from app.services.webhook_service import create_webhook_request
+
 
 def test_delete_old_webhook_requests(db_session):
     user = User(
@@ -22,9 +23,7 @@ def test_delete_old_webhook_requests(db_session):
 
     endpoint, _ = create_endpoint(
         db=db_session,
-        endpoint_data=EndpointCreate(
-            name= "Retention Test Hook"
-        ),
+        endpoint_data=EndpointCreate(name="Retention Test Hook"),
         user_id=user.id,
     )
 
@@ -50,13 +49,9 @@ def test_delete_old_webhook_requests(db_session):
 
     retention_days = 30
 
-    old_request.received_at = (
-        datetime.now(timezone.utc) - timedelta(days=retention_days + 1)
-    )
+    old_request.received_at = datetime.now(UTC) - timedelta(days=retention_days + 1)
 
-    new_request.received_at = (
-        datetime.now(timezone.utc) - timedelta(days=retention_days - 1)
-    )
+    new_request.received_at = datetime.now(UTC) - timedelta(days=retention_days - 1)
 
     db_session.commit()
 
@@ -87,22 +82,20 @@ def test_delete_expired_endpoints(db_session):
     expired_endpoint, _ = create_endpoint(
         db=db_session,
         endpoint_data=EndpointCreate(
-            name= "Expired endpoint Test Hook",
-            expires_at=datetime.now(timezone.utc) + timedelta(days=1),
+            name="Expired endpoint Test Hook",
+            expires_at=datetime.now(UTC) + timedelta(days=1),
         ),
         user_id=user.id,
     )
 
-    expired_endpoint.expires_at = (
-        datetime.now(timezone.utc) - timedelta(days=1)
-    )
+    expired_endpoint.expires_at = datetime.now(UTC) - timedelta(days=1)
     db_session.commit()
 
     active_endpoint, _ = create_endpoint(
         db=db_session,
         endpoint_data=EndpointCreate(
-            name= "Expired endpoint Test Hook",
-            expires_at=datetime.now(timezone.utc) + timedelta(days=7),
+            name="Expired endpoint Test Hook",
+            expires_at=datetime.now(UTC) + timedelta(days=7),
         ),
         user_id=user.id,
     )
@@ -126,15 +119,13 @@ def test_delete_expired_endpoints_also_deletes_requests(db_session):
     expired_endpoint, _ = create_endpoint(
         db=db_session,
         endpoint_data=EndpointCreate(
-            name= "Expired CASCADE Test Hook",
-            expires_at=datetime.now(timezone.utc) + timedelta(days=1),
+            name="Expired CASCADE Test Hook",
+            expires_at=datetime.now(UTC) + timedelta(days=1),
         ),
         user_id=user.id,
     )
 
-    expired_endpoint.expires_at = (
-        datetime.now(timezone.utc) - timedelta(days=1)
-    )
+    expired_endpoint.expires_at = datetime.now(UTC) - timedelta(days=1)
     db_session.commit()
 
     webhook_request = create_webhook_request(
@@ -147,8 +138,8 @@ def test_delete_expired_endpoints_also_deletes_requests(db_session):
         source_ip="127.0.0.1",
     )
 
-    request_id=webhook_request.id
-    endpoint_id=expired_endpoint.id
+    request_id = webhook_request.id
+    endpoint_id = expired_endpoint.id
 
     deleted_count = delete_expired_endpoints(db=db_session)
 
@@ -170,7 +161,7 @@ def test_delete_expired_endpoints_preserves_endpoints_without_expiration(db_sess
     permanent_endpoint, _ = create_endpoint(
         db=db_session,
         endpoint_data=EndpointCreate(
-            name= "Permanent endpoint Test Hook",
+            name="Permanent endpoint Test Hook",
         ),
         user_id=user.id,
     )
@@ -180,7 +171,9 @@ def test_delete_expired_endpoints_preserves_endpoints_without_expiration(db_sess
     assert db_session.get(type(permanent_endpoint), permanent_endpoint.id) is not None
 
 
-def test_delete_old_webhook_requests_preserves_request_at_cutoff(db_session, monkeypatch):
+def test_delete_old_webhook_requests_preserves_request_at_cutoff(
+    db_session, monkeypatch
+):
     user = User(
         full_name="Boundry Test User",
         email="boundry@example.com",
@@ -192,13 +185,11 @@ def test_delete_old_webhook_requests_preserves_request_at_cutoff(db_session, mon
 
     endpoint, _ = create_endpoint(
         db=db_session,
-        endpoint_data=EndpointCreate(
-            name= "Boundry Test Hook"
-        ),
+        endpoint_data=EndpointCreate(name="Boundry Test Hook"),
         user_id=user.id,
     )
 
-    fixed_now = datetime(2026, 12, 24, 12, 0, 0, tzinfo=timezone.utc)
+    fixed_now = datetime(2026, 12, 24, 12, 0, 0, tzinfo=UTC)
     retention_days = 30
 
     cutoff_time = fixed_now - timedelta(days=retention_days)

@@ -1,10 +1,12 @@
 import json
+
 from app.services.redaction_service import (
     REDACTED,
     redact_headers,
     redact_query_params,
     redact_request_body,
 )
+
 
 def test_redact_sensitive_headers():
     headers = {
@@ -33,14 +35,16 @@ def test_redact_sensitive_query_params():
 
 
 def test_redact_nested_json_fields():
-    body = json.dumps({
-        "username": "sudarsan",
-        "password": "my-password",
-        "user": {
-            "email": "sudarsan@example.com",
-            "access_token": "secret-token",
-        },
-    })
+    body = json.dumps(
+        {
+            "username": "sudarsan",
+            "password": "my-password",
+            "user": {
+                "email": "sudarsan@example.com",
+                "access_token": "secret-token",
+            },
+        }
+    )
 
     result = json.loads(redact_request_body(body))
     assert result["username"] == "sudarsan"
@@ -50,16 +54,18 @@ def test_redact_nested_json_fields():
 
 
 def test_redact_json_array():
-    body = json.dumps([
-        {
-            "username": "user1",
-            "password": "password1",
-        },
-        {
-            "username": "user2",
-            "api-key": "key123",
-        },
-    ])
+    body = json.dumps(
+        [
+            {
+                "username": "user1",
+                "password": "password1",
+            },
+            {
+                "username": "user2",
+                "api-key": "key123",
+            },
+        ]
+    )
 
     result = json.loads(redact_request_body(body))
     assert result[0]["username"] == "user1"
@@ -69,21 +75,20 @@ def test_redact_json_array():
 
 
 def test_redact_sensitive_fields_inside_nested_arrays():
-    body = json.dumps({
-        "users": [
-            {
-                "username": "user1",
-                "credentials": {
-                    "client_secret": "secret123"
-                },
-            }
-        ]
-    })
+    body = json.dumps(
+        {
+            "users": [
+                {
+                    "username": "user1",
+                    "credentials": {"client_secret": "secret123"},
+                }
+            ]
+        }
+    )
 
     result = json.loads(redact_request_body(body))
     assert result["users"][0]["username"] == "user1"
     assert result["users"][0]["credentials"]["client_secret"] == REDACTED
-
 
 
 def test_invalid_json_body_remains_unchanged():

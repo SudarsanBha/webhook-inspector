@@ -2,18 +2,19 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.db.dependencies import get_db
-from app.schemas.user import UserCreate, UserResponse
-from app.schemas.token import LoginRequest, TokenResponse
-from app.services.user_service import create_user, get_user_by_email
-from app.services.auth_service import authenticate_user
 from app.core.dependencies import get_current_user
+from app.db.dependencies import get_db
 from app.models.user import User
+from app.schemas.token import LoginRequest, TokenResponse
+from app.schemas.user import UserCreate, UserResponse
+from app.services.auth_service import authenticate_user
+from app.services.user_service import create_user, get_user_by_email
 
 router = APIRouter(
     prefix="/api/auth",
     tags=["Authentication"],
 )
+
 
 @router.post(
     "/register",
@@ -36,8 +37,7 @@ def register_user(
         return create_user(db, user_data)
     except IntegrityError:
         raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Email is already registered."
+            status_code=status.HTTP_409_CONFLICT, detail="Email is already registered."
         )
 
 
@@ -45,10 +45,7 @@ def register_user(
     "/login",
     response_model=TokenResponse,
 )
-def login_user(
-    login_data: LoginRequest,
-    db: Session = Depends(get_db)
-):
+def login_user(login_data: LoginRequest, db: Session = Depends(get_db)):
     access_token = authenticate_user(
         db,
         login_data.email,
@@ -59,9 +56,7 @@ def login_user(
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password",
-            headers={
-                "WWW-Authenticate": "Bearer"
-            },
+            headers={"WWW-Authenticate": "Bearer"},
         )
 
     return TokenResponse(

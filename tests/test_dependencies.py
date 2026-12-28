@@ -6,11 +6,10 @@ from fastapi import HTTPException
 from app.core import dependencies
 from app.core.dependencies import get_current_user
 
+
 def test_get_current_user_rejects_none_subject(monkeypatch):
     monkeypatch.setattr(
-        dependencies,
-        "decode_access_token",
-        lambda token: {"sub": None}
+        dependencies, "decode_access_token", lambda token: {"sub": None}
     )
 
     credentials = MagicMock()
