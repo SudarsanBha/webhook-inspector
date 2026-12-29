@@ -1,3 +1,4 @@
+import logging
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -32,6 +33,8 @@ from app.services.webhook_service import (
     replay_webhook_request,
 )
 
+logger = logging.getLogger(__name__)
+
 ALLOWED_METHODS = ["GET", "POST", "PATCH", "PUT", "DELETE"]
 MAX_WEBHOOK_BODY_SIZE = 1024 * 1024  # 1MB
 
@@ -64,6 +67,10 @@ async def receive_webhook(
             endpoint_id=endpoint.id,
         )
     except RedisError:
+        logger.exception(
+            "Redis rate-limit check failed for endpoint_id=%s",
+            endpoint.id,
+        )
         raise HTTPException(
             status_code=503, detail="Webhook service temporarily unavailable."
         )

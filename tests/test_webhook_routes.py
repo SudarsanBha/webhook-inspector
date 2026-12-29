@@ -533,7 +533,7 @@ async def test_webhook_rate_limit_returns_429(client, clean_rate_limit):
 
 @pytest.mark.anyio
 async def test_webhook_returns_503_when_redis_unavailable(
-    client, db_session, monkeypatch
+    client, db_session, monkeypatch, caplog
 ):
     user = User(
         full_name="Redis Failure Test",
@@ -566,3 +566,5 @@ async def test_webhook_returns_503_when_redis_unavailable(
         .first()
     )
     assert saved_request is None
+    assert "Redis rate-limit check failed" in caplog.text
+    assert f"endpoint_id={endpoint.id}" in caplog.text
