@@ -31,5 +31,7 @@ Thumbs.db
 # Logs
 *.log
 
-# Temporary developement test
+# Temporary development test
 test_jwt_tampering.py
+
+.ruff_cache/
