@@ -1,3 +1,4 @@
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -16,6 +17,17 @@ class Settings(BaseSettings):
         case_sensitive=True,
         extra="ignore",
     )
+
+    @model_validator(mode="after")
+    def validate_production_settings(self):
+        if self.APP_ENV == "production":
+            if self.DEBUG:
+                raise ValueError("Debug must be False in production")
+            if not self.DATABASE_URL.startswith("postgresql"):
+                raise ValueError("Production requires a PostgreSQL database")
+            if not self.REDIS_URL.startswith(("redis://", "rediss://")):
+                raise ValueError("Production requires a valid Redis URL")
+        return self
 
 
 settings = Settings()

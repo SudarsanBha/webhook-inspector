@@ -41,10 +41,7 @@ router = APIRouter(
 )
 
 
-@router.api_route(
-    "/{webhook_token}",
-    methods=ALLOWED_METHODS,
-)
+# @router.api_route("/{webhook_token}", methods=ALLOWED_METHODS,)
 async def receive_webhook(
     webhook_token: str,
     request: Request,
@@ -129,6 +126,17 @@ async def receive_webhook(
         "message": "Webhook received successfully",
         "request_id": webhook_request.id,
     }
+
+
+# Register each HTTP methods seperately
+for method in ALLOWED_METHODS:
+    router.add_api_route(
+        "/{webhook_token}",
+        receive_webhook,
+        methods=[method],
+        name=f"receive_webhook_{method.lower()}",
+        operation_id=f"receive_webhook_{method.lower()}",
+    )
 
 
 @router.get(

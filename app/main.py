@@ -16,7 +16,6 @@ async def lifespan(app: FastAPI):
     redis_client = create_redis_client()
     app.state.redis = redis_client
     try:
-        await redis_client.ping()
         yield
     finally:
         await redis_client.aclose()
