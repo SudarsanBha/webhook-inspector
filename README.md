@@ -456,22 +456,48 @@ For public deployment, configure HTTPS through a reverse proxy or managed ingres
 
 ---
 
-Project Status
+## Project Status
 
-Webhook Inspector has completed its core backend implementation, security testing, Docker development setup, and local production-style smoke testing.
+Webhook Inspector has completed its core backend implementation, automated testing, security review, Docker configuration, and public cloud deployment.
 
-The project includes:
+The application is publicly deployed using:
 
-- Automated tests.
-- Database migrations.
-- Redis-backed rate limiting.
-- Sensitive request-data redaction.
+- Render: FastAPI application hosting.
+- Neon: Managed PostgreSQL database.
+- Upstash: Managed Redis for rate limiting.
+
+### Verified capabilities
+
+- Automated test suite: 235 passing tests.
+- Database migrations managed with Alembic.
+- JWT authentication and user management.
+- Secure webhook endpoint creation and token verification.
+- Webhook capture across GET, POST, PATCH, PUT, and DELETE methods.
 - Request history, filtering, and replay.
-- Separate development and production Compose configurations.
-- Production Redis failure handling and application logging.
+- Sensitive request-data redaction.
+- Redis-backed rate limiting.
+- Fail-closed behaviour when Redis is unavailable.
+- Application logging for Redis failures.
+- Docker development and production configurations.
+- Public deployment health checks and live API testing.
+- Verified database persistence, webhook replay, rate limiting, and Redis failure recovery.
 
-Further deployment hardening and public cloud deployment remain separate steps.
+### Deployment
+
+The public API is available at:
+
+https://webhook-inspector-api-fsvq.onrender.com
+
+Interactive API documentation:
+
+https://webhook-inspector-api-fsvq.onrender.com/docs
+
+Health check:
+
+https://webhook-inspector-api-fsvq.onrender.com/api/health
+
+The current deployment uses free-tier cloud services and is intended for portfolio demonstration and testing. Free-tier availability and performance limitations apply.
 
 ---
 
-License
+### License
